@@ -169,7 +169,7 @@ class DnsVpnService : VpnService() {
     private fun startVpn() {
         if (running) return
         val fd: ParcelFileDescriptor? = try {
-            val b = VpnService.Builder()
+            val b = Builder()
                 .setSession(getString(R.string.app_name))
                 .setMtu(1500)
                 .addAddress(VPN_ADDRESS_V4, 24)
