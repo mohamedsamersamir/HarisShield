@@ -62,6 +62,7 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         Prefs.ensureTrialStarted(this)
+        syncServerTrial()
 
         statusBox = findViewById(R.id.statusBox)
         statusText = findViewById(R.id.statusText)
@@ -149,6 +150,19 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         handler.post(ticker)
+        syncServerTrial()
+    }
+
+    /**
+     * مزامنة التجربة مع السيرفر في الخلفية (مرة كل ساعة كحد أقصى).
+     * لا تمنع الواجهة ولا تفعل شيئاً عند عدم وجود إنترنت أو فشل السيرفر —
+     * يبقى الحكم للتجربة المحلية حتى يصل رد صالح من السيرفر.
+     */
+    private fun syncServerTrial() {
+        if (!Prefs.shouldCheckServer(this)) return
+        TrialServer.checkTrialAsync(this, License.deviceCode(this)) { ok ->
+            if (ok) refresh()
+        }
     }
 
     override fun onPause() {

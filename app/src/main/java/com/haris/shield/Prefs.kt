@@ -173,21 +173,57 @@ object Prefs {
         sp(c).edit().putBoolean("license_unlocked", true).apply()
     }
 
-    /** هل التجربة ما زالت سارية؟ (النسخة المشتراة لا تنتهي أبداً) */
+    /** هل التجربة ما زالت سارية؟ (النسخة المشتراة لا تنتهي أبداً)
+     *  إذا كان السيرفر معروفاً فحكمه هو الحاكم: من انتهت تجربته على السيرفر
+     *  تنتهي ولو كان العدّ المحلي ما زال سارياً (لمنع إعادة التثبيت). */
     fun isTrialActive(c: Context): Boolean {
         if (isLicensed(c)) return true
+        serverTrialActive(c)?.let { return it }
         val start = trialStartMs(c)
         if (start == 0L) return true // لم يبدأ العد بعد
         return System.currentTimeMillis() - start < TRIAL_MS
     }
 
+    // ---------- تسجيل التجربة على السيرفر ----------
+
+    /** أول مرة رأى السيرفر فيها هذا الجهاز (0 إذا لم يصلنا رد من السيرفر بعد). */
+    fun serverFirstSeenMs(c: Context): Long = sp(c).getLong("server_first_seen_ms", 0L)
+
+    /** آخر مرة نجح فيها الاتصال بالسيرفر. */
+    fun serverCheckedAtMs(c: Context): Long = sp(c).getLong("server_checked_at", 0L)
+
+    /** يحفظ نتيجة السيرفر. يُستدعى فقط عند وصول رد صالح — الفشل لا يمسح شيئاً. */
+    fun setServerTrial(c: Context, firstSeenMs: Long, status: String) {
+        sp(c).edit()
+            .putLong("server_first_seen_ms", firstSeenMs)
+            .putString("server_status", status)
+            .putLong("server_checked_at", System.currentTimeMillis())
+            .apply()
+    }
+
+    /** هل يستحق الاتصال بالسيرفر الآن؟ (مرة كل ساعة كحد أقصى لتقليل الطلبات) */
+    fun shouldCheckServer(c: Context): Boolean {
+        if (!TrialServer.isConfigured()) return false
+        if (isLicensed(c)) return false
+        val last = serverCheckedAtMs(c)
+        return last == 0L || System.currentTimeMillis() - last > 3_600_000L
+    }
+
+    /** حالة التجربة حسب السيرفر فقط: true سارية، false منتهية، null لا نعرف بعد. */
+    fun serverTrialActive(c: Context): Boolean? {
+        val firstSeen = serverFirstSeenMs(c)
+        if (firstSeen == 0L) return null
+        return System.currentTimeMillis() - firstSeen < TRIAL_MS
+    }
+
     /** هل يحق للتطبيق تشغيل الحماية الآن؟ */
     fun isAccessAllowed(c: Context): Boolean = isLicensed(c) || isTrialActive(c)
 
-    /** الأيام الكاملة المتبقية في التجربة (0 إذا انتهت أو بقي أقل من يوم). */
+    /** الأيام الكاملة المتبقية في التجربة (0 إذا انتهت أو بقي أقل من يوم).
+     *  إذا كان السيرفر معروفاً فالعدّ منه، وإلا من العدّ المحلي. */
     fun trialDaysRemaining(c: Context): Int {
         if (isLicensed(c)) return -1
-        val start = trialStartMs(c)
+        val start = serverFirstSeenMs(c).takeIf { it != 0L } ?: trialStartMs(c)
         if (start == 0L) return 3
         val left = TRIAL_MS - (System.currentTimeMillis() - start)
         if (left <= 0L) return 0
