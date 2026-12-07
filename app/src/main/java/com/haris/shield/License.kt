@@ -29,7 +29,7 @@ object License {
 
     val PAYMENT_METHODS: List<PaymentMethod> = listOf(
         PaymentMethod("إنستاباي", "01289131105"),
-        PaymentMethod("اتصالات كاش", "01554167100")
+        PaymentMethod("محفظة وي", "01554167100")
     )
 
     const val PRICE_TEXT = "249 جنيه"
