@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_page">#F3F6F5</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="card_border">#E1E8E5</color>
+
+    <color name="primary_green">#0F5132</color>
+    <color name="primary_green_light">#198754</color>
+    <color name="primary_green_soft">#E6F4EA</color>
+
+    <color name="danger_red">#B71C1C</color>
+    <color name="danger_red_soft">#FDECEA</color>
+
+    <color name="text_primary">#1A2421</color>
+    <color name="text_secondary">#54645F</color>
+    <color name="text_white">#FFFFFF</color>
+
+    <color name="btn_secondary_bg">#EDF3F1</color>
+    <color name="btn_secondary_pressed">#DCE7E3</color>
+    <color name="divider">#E5ECE9</color>
+</resources>
