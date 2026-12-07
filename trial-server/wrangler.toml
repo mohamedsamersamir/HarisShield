@@ -7,4 +7,4 @@ compatibility_date = "2026-12-07"
 #   npx wrangler kv namespace create TRIAL_KV
 [[kv_namespaces]]
 binding = "TRIAL_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "e4f4bb433c324117bf250174e61312ef"

@@ -30,7 +30,7 @@ object TrialServer {
      * (مثال: https://haris-trial.mohamedsamir.workers.dev).
      * طالما بقي فيه YOUR-SUBDOMAIN فحص السيرفر متوقف تماماً.
      */
-    const val WORKER_URL = "https://haris-trial.YOUR-SUBDOMAIN.workers.dev"
+    const val WORKER_URL = "https://haris-trial.mohamedsamersamir.workers.dev"
 
     private const val CONNECT_TIMEOUT_MS = 5000
     private const val READ_TIMEOUT_MS = 5000
