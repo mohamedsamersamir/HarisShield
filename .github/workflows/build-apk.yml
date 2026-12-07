@@ -24,12 +24,20 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Decode release keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+
+      - name: Build Release APK
+        run: gradle assembleRelease --no-daemon
+        env:
+          KEYSTORE_FILE: release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HarisShield-v2.0-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: HarisShield-v2.0-Release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
