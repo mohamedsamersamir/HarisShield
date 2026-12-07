@@ -3,8 +3,12 @@ package com.haris.shield
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +24,7 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,8 +44,10 @@ class MainActivity : Activity() {
     private lateinit var toggleBtn: Button
     private lateinit var modeValueText: TextView
     private lateinit var switchBypass: Switch
+    private lateinit var licenseBannerText: TextView
 
     private var updatingUi = false
+    private var paywallShown = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -54,6 +61,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        Prefs.ensureTrialStarted(this)
+
         statusBox = findViewById(R.id.statusBox)
         statusText = findViewById(R.id.statusText)
         statusSubText = findViewById(R.id.statusSubText)
@@ -62,6 +71,9 @@ class MainActivity : Activity() {
         toggleBtn = findViewById(R.id.btnToggle)
         modeValueText = findViewById(R.id.modeValueText)
         switchBypass = findViewById(R.id.switchBypass)
+        licenseBannerText = findViewById(R.id.licenseBannerText)
+
+        findViewById<Button>(R.id.btnBuy).setOnClickListener { showPaywall() }
 
         toggleBtn.setOnClickListener {
             if (DnsVpnService.isRunning) {
@@ -147,6 +159,11 @@ class MainActivity : Activity() {
     // ---------- التشغيل والإيقاف ----------
 
     private fun startProtection() {
+        if (!Prefs.isAccessAllowed(this)) {
+            showPaywall()
+            toast(getString(R.string.trial_ended_toast))
+            return
+        }
         if (!Prefs.hasPin(this)) {
             showSetPin(true)
             return
@@ -219,6 +236,27 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val on = DnsVpnService.isRunning
+
+        // حالة الترخيص/التجربة + إيقاف الحماية عند انتهاء التجربة دون شراء
+        if (Prefs.isLicensed(this)) {
+            licenseBannerText.text = getString(R.string.license_full)
+            paywallShown = false
+        } else {
+            val days = Prefs.trialDaysRemaining(this)
+            licenseBannerText.text = when {
+                days >= 2 -> getString(R.string.license_trial_days, days)
+                days == 1 -> getString(R.string.license_trial_last_day)
+                else -> getString(R.string.license_trial_ended)
+            }
+            if (on && !Prefs.isAccessAllowed(this)) {
+                stopProtection()
+                if (!paywallShown) {
+                    paywallShown = true
+                    showPaywall()
+                }
+            }
+        }
+
         statusBox.setBackgroundResource(if (on) R.drawable.bg_status_on else R.drawable.bg_status_off)
         statusText.text = getString(if (on) R.string.status_on else R.string.status_off)
         statusText.setTextColor(getColor(if (on) R.color.primary_green else R.color.danger_red))
@@ -458,6 +496,139 @@ class MainActivity : Activity() {
                     .setMessage(reason)
                     .setPositiveButton(R.string.ok, null)
                     .show()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    // ---------- الشراء والتفعيل ----------
+
+    private fun copyToClipboard(text: String) {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("haris", text))
+        toast(getString(R.string.copied))
+    }
+
+    private fun paymentRow(label: String, number: String): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(0, 6, 0, 6)
+
+        val tv = TextView(this)
+        tv.text = label
+        tv.textSize = 14f
+
+        val num = TextView(this)
+        num.text = number
+        num.textSize = 15f
+        num.textDirection = View.TEXT_DIRECTION_LTR
+        num.setPadding(10, 0, 10, 0)
+
+        val copy = Button(this)
+        copy.text = getString(R.string.btn_copy)
+        copy.setOnClickListener { copyToClipboard(number) }
+
+        row.addView(tv)
+        row.addView(num)
+        row.addView(copy)
+        return row
+    }
+
+    private fun showPaywall() {
+        val expired = !Prefs.isLicensed(this) && !Prefs.isTrialActive(this)
+        val deviceCode = License.deviceCode(this)
+
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(48, 16, 48, 0)
+
+        val price = TextView(this)
+        price.text = getString(R.string.paywall_price)
+        price.textSize = 16f
+        price.setTypeface(null, Typeface.BOLD)
+        box.addView(price)
+
+        val how = TextView(this)
+        how.text = getString(R.string.paywall_how)
+        how.textSize = 13f
+        how.setPadding(0, 12, 0, 8)
+        box.addView(how)
+
+        for (m in License.PAYMENT_METHODS) {
+            box.addView(paymentRow(m.label, m.number))
+        }
+
+        val codeRow = LinearLayout(this)
+        codeRow.orientation = LinearLayout.HORIZONTAL
+        codeRow.gravity = Gravity.CENTER_VERTICAL
+        codeRow.setPadding(0, 12, 0, 0)
+
+        val codeLabel = TextView(this)
+        codeLabel.text = getString(R.string.paywall_device_code)
+        codeLabel.textSize = 14f
+
+        val codeValue = TextView(this)
+        codeValue.text = deviceCode
+        codeValue.textSize = 16f
+        codeValue.setTypeface(null, Typeface.BOLD)
+        codeValue.textDirection = View.TEXT_DIRECTION_LTR
+        codeValue.setPadding(8, 0, 8, 0)
+
+        val codeCopy = Button(this)
+        codeCopy.text = getString(R.string.btn_copy)
+        codeCopy.setOnClickListener { copyToClipboard(deviceCode) }
+
+        codeRow.addView(codeLabel)
+        codeRow.addView(codeValue)
+        codeRow.addView(codeCopy)
+        box.addView(codeRow)
+
+        AlertDialog.Builder(this)
+            .setTitle(if (expired) R.string.paywall_title_expired else R.string.paywall_title_buy)
+            .setView(box)
+            .setPositiveButton(R.string.btn_enter_code) { _, _ -> showActivationDialog() }
+            .setNeutralButton(R.string.btn_whatsapp) { _, _ -> openWhatsApp() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun openWhatsApp() {
+        val msg = "مرحباً، أريد تفعيل تطبيق حارس. كود جهازي: " +
+            License.deviceCode(this) + ". أرسلت الدفع 249 جنيه."
+        val uri = Uri.parse(
+            "https://wa.me/" + License.WHATSAPP_NUMBER +
+                "?text=" + URLEncoder.encode(msg, "UTF-8")
+        )
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (e: Exception) {
+            toast(getString(R.string.whatsapp_open_error))
+        }
+    }
+
+    private fun showActivationDialog() {
+        val et = EditText(this)
+        et.inputType = InputType.TYPE_CLASS_NUMBER
+        et.hint = getString(R.string.activation_hint)
+
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(48, 20, 48, 0)
+        box.addView(et)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.activation_title)
+            .setView(box)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                if (License.verify(this, et.text.toString())) {
+                    Prefs.setLicensed(this)
+                    paywallShown = false
+                    toast(getString(R.string.activation_success))
+                    refresh()
+                } else {
+                    toast(getString(R.string.activation_wrong))
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

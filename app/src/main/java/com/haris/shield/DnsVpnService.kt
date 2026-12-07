@@ -78,6 +78,13 @@ class DnsVpnService : VpnService() {
             return START_NOT_STICKY
         }
 
+        // لا تشغيل للحماية بعد انتهاء التجربة دون شراء (يشمل إعادة تشغيل النظام)
+        Prefs.ensureTrialStarted(this)
+        if (!Prefs.isAccessAllowed(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         ensureNotificationChannel()
         startForegroundSafe(buildNotification())
         startVpn()

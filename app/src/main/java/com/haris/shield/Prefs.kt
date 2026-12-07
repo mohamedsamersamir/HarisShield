@@ -151,6 +151,49 @@ object Prefs {
         sp(c).edit().putBoolean("enabled", value).apply()
     }
 
+    // ---------- التجربة المجانية والترخيص ----------
+
+    /** مدة التجربة المجانية: 3 أيام من أول تشغيل. */
+    const val TRIAL_MS = 72L * 60L * 60L * 1000L
+
+    /** يسجّل بداية التجربة عند أول تشغيل إذا لم تكن مسجلة. */
+    fun ensureTrialStarted(c: Context) {
+        val s = sp(c)
+        if (!s.contains("trial_start_ms")) {
+            s.edit().putLong("trial_start_ms", System.currentTimeMillis()).apply()
+        }
+    }
+
+    fun trialStartMs(c: Context): Long = sp(c).getLong("trial_start_ms", 0L)
+
+    /** هل تم شراء النسخة الكاملة وتفعيلها؟ */
+    fun isLicensed(c: Context): Boolean = sp(c).getBoolean("license_unlocked", false)
+
+    fun setLicensed(c: Context) {
+        sp(c).edit().putBoolean("license_unlocked", true).apply()
+    }
+
+    /** هل التجربة ما زالت سارية؟ (النسخة المشتراة لا تنتهي أبداً) */
+    fun isTrialActive(c: Context): Boolean {
+        if (isLicensed(c)) return true
+        val start = trialStartMs(c)
+        if (start == 0L) return true // لم يبدأ العد بعد
+        return System.currentTimeMillis() - start < TRIAL_MS
+    }
+
+    /** هل يحق للتطبيق تشغيل الحماية الآن؟ */
+    fun isAccessAllowed(c: Context): Boolean = isLicensed(c) || isTrialActive(c)
+
+    /** الأيام الكاملة المتبقية في التجربة (0 إذا انتهت أو بقي أقل من يوم). */
+    fun trialDaysRemaining(c: Context): Int {
+        if (isLicensed(c)) return -1
+        val start = trialStartMs(c)
+        if (start == 0L) return 3
+        val left = TRIAL_MS - (System.currentTimeMillis() - start)
+        if (left <= 0L) return 0
+        return ((left + 86_399_999L) / 86_400_000L).toInt().coerceAtMost(3)
+    }
+
     fun getProtectionMode(c: Context): String =
         sp(c).getString("protection_mode", MODE_STRICT) ?: MODE_STRICT
 
