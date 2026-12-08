@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -55,6 +56,11 @@ class MainActivity : Activity() {
             refresh()
             handler.postDelayed(this, 2000)
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        // لغة الواجهة (عربي/إنجليزي) قبل أي عرض — ينعكس معها اتجاه الواجهة
+        super.attachBaseContext(Lang.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -140,6 +146,10 @@ class MainActivity : Activity() {
                 .setMessage(R.string.tips_body)
                 .setPositiveButton(R.string.ok, null)
                 .show()
+        }
+
+        findViewById<Button>(R.id.btnLanguage).setOnClickListener {
+            showLanguagePicker()
         }
 
         if (!Prefs.hasPin(this)) {
@@ -433,6 +443,26 @@ class MainActivity : Activity() {
             .show()
     }
 
+    /** تغيير لغة الواجهة يدوياً (عربي/إنجليزي) — يُحفظ ويُطبّق فوراً.
+     *  لا يحتاج رقماً سرياً: تغيير اللغة لا يفتح أي حماية، والسعر الأجنبي
+     *  أعلى أصلاً. */
+    private fun showLanguagePicker() {
+        val items = arrayOf("العربية", "English")
+        val currentIdx = if (Lang.isArabic(this)) 0 else 1
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language_dialog_title)
+            .setSingleChoiceItems(items, currentIdx) { dialog, which ->
+                val lang = if (which == 0) Lang.AR else Lang.EN
+                dialog.dismiss()
+                if (lang != Lang.current(this)) {
+                    Prefs.setLanguage(this, lang)
+                    recreate()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun editList(titleRes: Int, hintRes: Int, current: String, onSave: (String) -> Unit) {
         val et = EditText(this)
         et.setText(current)
@@ -605,8 +635,8 @@ class MainActivity : Activity() {
         how.setPadding(0, 12, 0, 8)
         box.addView(how)
 
-        for (m in License.PAYMENT_METHODS) {
-            box.addView(paymentRow(m.label, m.number))
+        for (m in License.paymentMethods(Lang.isArabic(this))) {
+            box.addView(paymentRow(methodLabel(m.code), m.number))
         }
 
         val codeRow = LinearLayout(this)
@@ -653,30 +683,54 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
+    /** الاسم المعروض لطريقة الدفع حسب لغة الواجهة. */
+    private fun methodLabel(code: String): String = getString(
+        when (code) {
+            "instapay" -> R.string.method_instapay
+            else -> R.string.method_we_wallet
+        }
+    )
+
     /** يختار المستخدم طريقة الدفع التي حوّل بها، ثم يسجّل طلبه على السيرفر
-     *  فيمنحه السيرفر تفعيلاً مؤقتاً 24 ساعة بانتظار تأكيد البائع. */
+     *  فيمنحه السيرفر تفعيلاً مؤقتاً 24 ساعة بانتظار تأكيد البائع.
+     *  في الواجهة الإنجليزية توجد طريقة واحدة فقط (محفظة وي من الخارج)
+     *  فيُسجّل الطلب مباشرة دون سؤال. يُرسل للسيرفر كود الطريقة
+     *  (instapay / we_wallet / we_wallet_intl) لا الاسم المعروض. */
     private fun showClaimMethodPicker() {
-        val methods = License.PAYMENT_METHODS.map { it.label }.toTypedArray()
+        val methods = License.paymentMethods(Lang.isArabic(this))
+        if (methods.size == 1) {
+            submitClaim(methods[0].code)
+            return
+        }
+        val labels = methods.map { methodLabel(it.code) }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(R.string.claim_method_title)
-            .setItems(methods) { _, which ->
-                val method = methods[which]
-                TrialServer.claimAsync(this, License.deviceCode(this), method) { result ->
-                    if (result != null) {
-                        toast(getString(R.string.claim_success))
-                        refresh()
-                    } else {
-                        toast(getString(R.string.claim_error))
-                    }
-                }
+            .setItems(labels) { _, which ->
+                submitClaim(methods[which].code)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
+    private fun submitClaim(methodCode: String) {
+        TrialServer.claimAsync(this, License.deviceCode(this), methodCode) { result ->
+            if (result != null) {
+                toast(getString(R.string.claim_success))
+                refresh()
+            } else {
+                toast(getString(R.string.claim_error))
+            }
+        }
+    }
+
     private fun openWhatsApp() {
-        val msg = "مرحباً، أريد تفعيل تطبيق حارس. كود جهازي: " +
-            License.deviceCode(this) + ". أرسلت الدفع 249 جنيه."
+        val msg = if (Lang.isArabic(this)) {
+            "مرحباً، أريد تفعيل تطبيق حارس. كود جهازي: " +
+                License.deviceCode(this) + ". أرسلت الدفع " + License.PRICE_AR + "."
+        } else {
+            "Hello, I want to activate Haris Shield. My device code: " +
+                License.deviceCode(this) + ". I sent the " + License.PRICE_EN + " payment."
+        }
         val uri = Uri.parse(
             "https://wa.me/" + License.WHATSAPP_NUMBER +
                 "?text=" + URLEncoder.encode(msg, "UTF-8")

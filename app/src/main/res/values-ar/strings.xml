@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">حارس</string>
+    <string name="title">حارس - حماية الأطفال</string>
+    <string name="subtitle">حماية ذكية على مستوى الجهاز تمنع المحتوى الإباحي في كل المتصفحات والتطبيقات</string>
+
+    <string name="status_on">الحماية مفعّلة ومستقرة</string>
+    <string name="status_off">الحماية متوقفة حالياً</string>
+    <string name="status_sub_on">جميع استعلامات الإنترنت (IPv4 و IPv6) محمية الآن</string>
+    <string name="status_sub_off">اضغط على الزر بالأسفل لتفعيل درع الحماية</string>
+    <string name="btn_start">تشغيل الحماية</string>
+    <string name="btn_stop">إيقاف الحماية</string>
+
+    <string name="stat_today_label">محجوب اليوم</string>
+    <string name="stat_total_label">إجمالي المحجوب</string>
+
+    <string name="section_protection">إعدادات الحماية</string>
+    <string name="mode_label">مستوى الحماية:</string>
+    <string name="mode_standard">قياسي (محتوى إباحي فقط)</string>
+    <string name="mode_strict">أطفال صارم (إباحي + SafeSearch + بروكسي)</string>
+    <string name="btn_change_mode">تغيير مستوى الحماية</string>
+    <string name="toggle_bypass_block">منع تخطي الحماية (DoH والبروكسي)</string>
+    <string name="toggle_bypass_desc">يمنع المتصفحات ومواقع البروكسي من الالتفاف حول الحجب</string>
+
+    <string name="section_lists">القوائم والسجل</string>
+    <string name="btn_block">مواقع إضافية للحجب</string>
+    <string name="btn_allow">مواقع مسموحة دائماً</string>
+    <string name="btn_log">سجل المحاولات المحجوبة</string>
+    <string name="btn_test_domain">اختبار موقع معيّن</string>
+
+    <string name="section_security">الأمان وتقوية الحماية</string>
+    <string name="btn_vpn_settings">تفعيل الحماية الدائمة (Always-on VPN)</string>
+    <string name="btn_pin">تغيير الرقم السري للأب/الأم</string>
+    <string name="btn_tips">دليل تقوية الحماية</string>
+
+    <string name="enter_pin">أدخل الرقم السري</string>
+    <string name="pin_hint">الرقم السري (4 أرقام أو أكثر)</string>
+    <string name="wrong_pin">الرقم السري غير صحيح</string>
+    <string name="wrong_pin_left">الرقم السري غير صحيح (متبقي %1$d محاولات)</string>
+    <string name="pin_locked">تم قفل المحاولات مؤقتاً، حاول بعد %1$d ثانية</string>
+    <string name="ok">موافق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="save">حفظ</string>
+    <string name="new_pin">رقم سري جديد (4 أرقام على الأقل)</string>
+    <string name="confirm_pin">تأكيد الرقم السري</string>
+    <string name="set_pin_title">اضبط الرقم السري للأب أو الأم</string>
+    <string name="pin_short">الرقم السري لازم يكون 4 أرقام على الأقل</string>
+    <string name="pin_mismatch">الرقمين غير متطابقين</string>
+    <string name="pin_saved">تم حفظ الرقم السري بنجاح</string>
+    <string name="vpn_denied">لازم توافق على صلاحية الـ VPN عشان الحماية تشتغل</string>
+    <string name="saved">تم الحفظ بنجاح</string>
+
+    <string name="log_title">سجل المحاولات المحجوبة</string>
+    <string name="log_empty">لا توجد محاولات محجوبة حتى الآن</string>
+    <string name="clear_log">مسح السجل</string>
+    <string name="log_item_hint">اضغط على أي موقع للسماح به إذا تم حجبه بالخطأ</string>
+    <string name="allow_confirm_title">السماح بالموقع؟</string>
+    <string name="allow_confirm_msg">هل تريد إضافة "%1$s" إلى قائمة المواقع المسموحة دائماً؟</string>
+    <string name="allow_added">تمت إضافة %1$s إلى المواقع المسموحة</string>
+
+    <string name="block_title">مواقع إضافية للحجب</string>
+    <string name="block_hint">اكتب كل موقع في سطر، مثال:\nexample.com\nbadsite.net</string>
+    <string name="allow_title">مواقع مسموحة دائماً</string>
+    <string name="allow_hint">اكتب كل موقع في سطر، مثال:\nexample.org\nschool.edu.eg</string>
+
+    <string name="test_title">اختبار موقع</string>
+    <string name="test_hint">اكتب اسم الموقع (مثال: google.com)</string>
+    <string name="test_btn">فحص الآن</string>
+    <string name="test_empty">اكتب اسم موقع أولاً</string>
+    <string name="test_result_allowed">مسموح — %1$s</string>
+    <string name="test_result_blocked">محجوب — %1$s</string>
+
+    <string name="reason_allowlist">موجود في قائمة المواقع المسموحة دائماً (يتجاوز الفلتر المحلي وفلتر DNS)</string>
+    <string name="reason_custom_block">موجود في قائمة الحجب الإضافية</string>
+    <string name="reason_adult_keyword">يحتوي على كلمة مرتبطة بمحتوى إباحي</string>
+    <string name="reason_bypass_block">محجوب لمنع تخطي الحماية (DoH أو بروكسي)</string>
+    <string name="reason_upstream">يمر عبر سيرفرات DNS الآمنة للفحص النهائي</string>
+
+    <string name="mode_dialog_title">اختر مستوى الحماية</string>
+    <string name="mode_changed">تم تحديث مستوى الحماية</string>
+    <string name="settings_open_error">افتح إعدادات الهاتف > الشبكة والإنترنت > VPN</string>
+
+    <string name="notif_channel_name">حالة حماية حارس</string>
+    <string name="notif_channel_desc">إشعار دائم يؤكد أن حماية الأطفال تعمل في الخلفية</string>
+    <string name="notif_title">درع حارس يعمل الآن</string>
+    <string name="notif_text">الحماية مفعّلة • محجوب اليوم: %1$d</string>
+
+    <!-- التجربة والشراء والتفعيل -->
+    <string name="license_trial_days">التجربة المجانية: متبقي %1$d يوم</string>
+    <string name="license_trial_last_day">التجربة المجانية: آخر يوم اليوم</string>
+    <string name="license_trial_ended">انتهت التجربة المجانية</string>
+    <string name="license_full">النسخة الكاملة مفعّلة ✓</string>
+    <string name="btn_buy">شراء النسخة الكاملة</string>
+    <string name="paywall_title_expired">انتهت التجربة المجانية</string>
+    <string name="paywall_title_buy">شراء النسخة الكاملة</string>
+    <string name="paywall_price">399 جنيه — دفعة واحدة، وتفضل معك مدى الحياة</string>
+    <string name="paywall_how">حوّل المبلغ بأي طريقة من دول، وبعدين ابعت كود جهازك على واتساب مع سكرين شوت للدفع، وهنبعتلك كود التفعيل:</string>
+    <string name="paywall_device_code">كود جهازك:</string>
+    <string name="btn_copy">نسخ</string>
+    <string name="copied">تم النسخ</string>
+    <string name="btn_whatsapp">واتساب — ابعت كود جهازك</string>
+    <string name="btn_enter_code">أرسلت الدفع — أدخل كود التفعيل</string>
+    <string name="btn_claim_paid">أرسلت الدفع — فعّل مؤقتًا 24 ساعة</string>
+    <string name="claim_method_title">دفعت بأي طريقة؟</string>
+    <string name="claim_success">تم تسجيل طلبك — الحماية مفعّلة مؤقتًا 24 ساعة بانتظار تأكيد الدفع</string>
+    <string name="claim_error">تعذّر الاتصال بالسيرفر — تأكد من الإنترنت وحاول مرة أخرى</string>
+    <string name="license_grace">تم التفعيل مؤقتًا 24 ساعة — بانتظار تأكيد الدفع</string>
+    <string name="activation_server_code">تم تأكيد الدفع وتفعيل النسخة الكاملة! كود تفعيلك: %1$s</string>
+    <string name="activation_title">كود التفعيل</string>
+    <string name="activation_hint">اكتب كود التفعيل المكوّن من 6 أرقام</string>
+    <string name="activation_wrong">كود التفعيل غير صحيح، تأكد من الأرقام وحاول تاني</string>
+    <string name="activation_success">تم التفعيل بنجاح — النسخة الكاملة معك مدى الحياة</string>
+    <string name="whatsapp_open_error">افتح واتساب وابعت رسالة على الرقم 01289131105 مع كود جهازك</string>
+    <string name="trial_ended_toast">انتهت التجربة المجانية — اشترِ النسخة الكاملة لتشغيل الحماية</string>
+
+    <string name="btn_language">اللغة: العربية (Change)</string>
+    <string name="language_dialog_title">اختر اللغة</string>
+    <string name="method_instapay">إنستاباي</string>
+    <string name="method_we_wallet">محفظة وي</string>
+
+    <string name="tips_title">دليل تقوية الحماية</string>
+    <string name="tips_body">1) فعّل Always-on VPN:\nاضغط زر "تفعيل الحماية الدائمة" من الشاشة الرئيسية، ثم اضغط علامة الترس بجانب "حارس" وفعّل (Always-on VPN) و(Block connections without VPN) إن أمكن.\n\n2) أوقف Secure DNS في كروم:\nافتح كروم > الإعدادات > الخصوصية والأمان > استخدام نظام أسماء النطاقات الآمن (Use secure DNS) وأوقفه حتى لا يتجاوز الحماية.\n\n3) راجع Private DNS في الهاتف:\nمن إعدادات الشبكة تأكد أن "Private DNS" على وضع "تلقائي" أو "متوقف" إذا انقطع الإنترنت.\n\n4) استخدم قائمة السماح:\nإذا تم حجب موقع تعليمي أو سليم بالخطأ، افتح السجل واضغط على اسم الموقع للسماح به فوراً.\n\n5) حماية إضافية:\nمع أجهزة الأطفال يُنصح باستخدام Google Family Link لمنع حذف التطبيق أو تثبيت متصفحات/VPN أخرى.</string>
+</resources>

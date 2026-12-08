@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.VpnService
@@ -69,6 +70,11 @@ class DnsVpnService : VpnService() {
 
     @Volatile
     private var lastNotifUpdateMs: Long = 0L
+
+    override fun attachBaseContext(newBase: Context) {
+        // نفس لغة الواجهة حتى يظهر الإشعار واسم جلسة الـ VPN بها
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {

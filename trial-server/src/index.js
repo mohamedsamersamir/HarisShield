@@ -33,11 +33,16 @@
  *        claimStatus: "none" | "pending" | "approved" | "rejected"
  *        activationCode is returned only when the claim was approved.
  *        Unknown deviceId: firstSeenMs/trialEndsAtMs null, status "unknown".
- *   POST /claim  {"deviceId": "ABCD-1234", "method": "instapay" | "wallet"}
+ *   POST /claim  {"deviceId": "ABCD-1234", "method": "..."}
  *     -> {"deviceId","status":"pending","graceUntilMs"}
  *        Creates a pending claim and grants a 24h grace unlock. Re-claim
  *        while pending returns the existing grace (claimedAtMs unchanged);
  *        re-claim after rejection starts a fresh claim.
+ *        Method codes (v2.4+): "instapay" | "we_wallet" (Arabic mode,
+ *        399 EGP) and "we_wallet_intl" (English mode, $9.99 sent from
+ *        abroad to the WE Pay wallet, lands as ~540 EGP). v2.3 clients
+ *        sent the Arabic label ("إنستاباي" / "محفظة وي") — still accepted
+ *        and displayed the same way on the admin page.
  *   POST /admin/approve  {"deviceId","adminKey"} -> {"deviceId","status":"approved","activationCode"}
  *   POST /admin/reject   {"deviceId","adminKey"} -> {"deviceId","status":"rejected"}
  *   GET  /admin?key=ADMIN_KEY — tiny Arabic admin page listing pending
@@ -293,6 +298,31 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+/** Display info for a claim's payment method on the admin page: an Arabic
+ *  label plus the amount the seller should look for in InstaPay / the WE
+ *  wallet before approving. Foreign claims (English mode, $9.99 sent from
+ *  abroad) are flagged so they stand out. Unknown methods (older clients)
+ *  are shown as-is with no amount hint. */
+function methodInfo(method) {
+  switch (method) {
+    case "instapay":
+    case "إنستاباي":
+      return { label: "إنستاباي", amount: "399 جنيه", foreign: false };
+    case "we_wallet":
+    case "wallet":
+    case "محفظة وي":
+      return { label: "محفظة وي", amount: "399 جنيه", foreign: false };
+    case "we_wallet_intl":
+      return {
+        label: "أجنبي — محفظة وي (تحويل من الخارج)",
+        amount: "$9.99 ≈ 540 جنيه",
+        foreign: true,
+      };
+    default:
+      return { label: String(method), amount: "", foreign: false };
+  }
+}
+
 async function handleAdminPage(request, env) {
   const key = new URL(request.url).searchParams.get("key");
   if (typeof env.ADMIN_KEY !== "string" || env.ADMIN_KEY.length === 0 || key !== env.ADMIN_KEY) {
@@ -311,16 +341,20 @@ async function handleAdminPage(request, env) {
     rows.length === 0
       ? "<p>لا توجد طلبات دفع بانتظار المراجعة.</p>"
       : rows
-          .map(
-            (r) => `<div class="row">
-  <div><b>${escapeHtml(r.deviceId)}</b> — ${escapeHtml(r.method)}<br>
+          .map((r) => {
+            const info = methodInfo(r.method);
+            const amountHtml = info.amount
+              ? `<br><span class="amt">المبلغ المتوقع: ${escapeHtml(info.amount)}</span>`
+              : "";
+            return `<div class="row${info.foreign ? " foreign" : ""}">
+  <div><b>${escapeHtml(r.deviceId)}</b> — ${escapeHtml(info.label)}${amountHtml}<br>
   <span class="t">${escapeHtml(new Date(r.claimedAtMs).toLocaleString("ar-EG"))}</span></div>
   <div class="btns">
     <button class="ok" onclick="decide('${escapeHtml(r.deviceId)}','approve')">موافقة ✓</button>
     <button class="no" onclick="decide('${escapeHtml(r.deviceId)}','reject')">رفض ✕</button>
   </div>
-</div>`,
-          )
+</div>`;
+          })
           .join("\n");
   const html = `<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
@@ -328,12 +362,14 @@ async function handleAdminPage(request, env) {
 <title>حارس — مراجعة طلبات الدفع</title>
 <style>body{font-family:sans-serif;max-width:640px;margin:0 auto;padding:16px}
 .row{border:1px solid #ccc;border-radius:8px;padding:12px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row.foreign{border:2px solid #b58900;background:#fff8e1}
+.amt{font-weight:bold}
 .t{color:#666;font-size:13px}.btns{display:flex;gap:6px}
 button{padding:10px 14px;font-size:16px;border-radius:8px;border:0;cursor:pointer}
 .ok{background:#1a7f37;color:#fff}.no{background:#c00;color:#fff}</style>
 </head><body>
 <h2>طلبات الدفع بانتظار المراجعة (${rows.length})</h2>
-<p>تأكد من وصول التحويل في إنستاباي / المحفظة قبل الموافقة. الموافقة ترسل كود التفعيل الدائم للتطبيق تلقائياً.</p>
+<p>تأكد من وصول التحويل بالمبلغ المتوقع في إنستاباي / المحفظة قبل الموافقة (الطلبات الأجنبية مميزة باللون الأصفر). الموافقة ترسل كود التفعيل الدائم للتطبيق تلقائياً.</p>
 ${rowsHtml}
 <script>
 const key = new URLSearchParams(location.search).get('key');

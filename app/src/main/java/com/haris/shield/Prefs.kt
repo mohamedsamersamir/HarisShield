@@ -282,6 +282,16 @@ object Prefs {
         sp(c).edit().putString("protection_mode", mode).apply()
     }
 
+    // ---------- لغة الواجهة (v2.4: عربي / إنجليزي) ----------
+
+    /** لغة الواجهة التي اختارها المستخدم يدوياً ("ar" / "en")،
+     *  أو null إذا لم يختر بعد (تُكتشف من لغة الهاتف). */
+    fun getLanguage(c: Context): String? = sp(c).getString("app_language", null)
+
+    fun setLanguage(c: Context, lang: String) {
+        sp(c).edit().putString("app_language", lang).apply()
+    }
+
     fun isBypassBlockEnabled(c: Context): Boolean =
         sp(c).getBoolean("bypass_block", true)
 

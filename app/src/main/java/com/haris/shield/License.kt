@@ -7,7 +7,8 @@ import java.util.Locale
 
 /**
  * الترخيص والتفعيل دون سيرفر:
- * - تجربة مجانية 3 أيام من أول تشغيل، ثم شراء لمرة واحدة (249 جنيه) يفتح التطبيق للأبد.
+ * - تجربة مجانية 3 أيام من أول تشغيل، ثم شراء لمرة واحدة يفتح التطبيق للأبد
+ *   (399 جنيه في الواجهة العربية، و $9.99 في الواجهة الإنجليزية — v2.4).
  * - كود الجهاز مشتق من ANDROID_ID، وكود التفعيل مشتق من كود الجهاز + سرّ مدمج في التطبيق.
  * - أداة توليد كود التفعيل للمطور موجودة خارج الريبو (activation-generator.html)
  *   وتستخدم نفس السرّ ونفس الخوارزمية — أي تغيير هنا لازم يتطابق معها.
@@ -24,15 +25,32 @@ object License {
 
     private val SECRET: String get() = SECRET_A + SECRET_B + SECRET_C
 
-    /** طرق الدفع — لإضافة وسيلة جديدة في المستقبل أضف عنصراً هنا فقط. */
-    data class PaymentMethod(val label: String, val number: String)
+    /**
+     * طرق الدفع — لإضافة وسيلة جديدة في المستقبل أضف عنصراً هنا فقط.
+     * code هو ما يُرسل للسيرفر مع طلب الدفع (POST /claim) حتى يعرف البائع
+     * طريقة الدفع والمبلغ المتوقع في صفحة المراجعة؛ الاسم المعروض يأتي من
+     * ملفات النصوص حسب لغة الواجهة.
+     * - الواجهة العربية: إنستاباي + محفظة وي (399 جنيه).
+     * - الواجهة الإنجليزية: محفظة وي فقط (إنستاباي لا يعمل من الخارج)،
+     *   $9.99 تُرسل من الخارج (MoneyGram / Western Union / Remitly)
+     *   وتصل المحفظة بالجنيه المصري.
+     */
+    data class PaymentMethod(val code: String, val number: String)
 
-    val PAYMENT_METHODS: List<PaymentMethod> = listOf(
-        PaymentMethod("إنستاباي", "01289131105"),
-        PaymentMethod("محفظة وي", "01554167100")
+    val PAYMENT_METHODS_AR: List<PaymentMethod> = listOf(
+        PaymentMethod("instapay", "01289131105"),
+        PaymentMethod("we_wallet", "01554167100")
     )
 
-    const val PRICE_TEXT = "249 جنيه"
+    val PAYMENT_METHODS_EN: List<PaymentMethod> = listOf(
+        PaymentMethod("we_wallet_intl", "01554167100")
+    )
+
+    fun paymentMethods(arabic: Boolean): List<PaymentMethod> =
+        if (arabic) PAYMENT_METHODS_AR else PAYMENT_METHODS_EN
+
+    const val PRICE_AR = "399 جنيه"
+    const val PRICE_EN = "$9.99"
     const val WHATSAPP_NUMBER = "201289131105"
 
     /** كود الجهاز: أول 8 حروف (hex) من SHA-256 لمعرّف الجهاز، بصيغة ABCD-1234. */

@@ -3,8 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_page"
-    android:fillViewport="true"
-    android:layoutDirection="rtl">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -428,6 +427,18 @@
                     android:background="@drawable/btn_secondary"
                     android:stateListAnimator="@null"
                     android:text="@string/btn_tips"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btnLanguage"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/btn_secondary"
+                    android:stateListAnimator="@null"
+                    android:text="@string/btn_language"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />

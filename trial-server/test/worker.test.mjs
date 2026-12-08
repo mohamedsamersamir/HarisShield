@@ -330,5 +330,85 @@ check(
   JSON.stringify(j),
 );
 
+// 21. Foreign claim (v2.4 English mode): method we_wallet_intl -> pending +
+// grace, stored as-is; admin page flags it as foreign with the $9.99 amount.
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "INTL-0001", method: "we_wallet_intl" }),
+  }),
+  env,
+);
+j = await r.json();
+check(
+  "foreign claim -> pending + grace",
+  r.status === 200 && j.status === "pending" && typeof j.graceUntilMs === "number",
+  JSON.stringify(j),
+);
+const intlRaw = await env.TRIAL_KV.get("claim:INTL-0001");
+check("foreign claim -> method stored", JSON.parse(intlRaw).method === "we_wallet_intl", intlRaw);
+r = await worker.fetch(new Request(base + "/admin?key=adminkey123"), env);
+const adminHtml2 = await r.text();
+check("admin page lists foreign claim", adminHtml2.includes("INTL-0001"));
+check("admin page flags foreign claim (أجنبي)", adminHtml2.includes("أجنبي"));
+check("admin page shows foreign amount $9.99 ≈ 540", adminHtml2.includes("$9.99") && adminHtml2.includes("540"));
+check("admin page highlights foreign row", adminHtml2.includes('class="row foreign"'));
+
+// 22. Arabic claim (v2.4 code) shows the 399 EGP expectation on the admin page.
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "ARAB-0001", method: "instapay" }),
+  }),
+  env,
+);
+j = await r.json();
+check("arabic claim -> pending", r.status === 200 && j.status === "pending", JSON.stringify(j));
+r = await worker.fetch(new Request(base + "/admin?key=adminkey123"), env);
+const adminHtml3 = await r.text();
+check("admin page lists arabic claim", adminHtml3.includes("ARAB-0001"));
+check("admin page shows arabic amount 399", adminHtml3.includes("399 جنيه"));
+check("admin page shows arabic method label", adminHtml3.includes("إنستاباي"));
+
+// 23. Old v2.3 client claim (Arabic label as method) still works and displays.
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "OLDV-0001", method: "محفظة وي" }),
+  }),
+  env,
+);
+j = await r.json();
+check("v2.3 label claim -> pending + grace", r.status === 200 && j.status === "pending", JSON.stringify(j));
+r = await worker.fetch(new Request(base + "/admin?key=adminkey123"), env);
+const adminHtml4 = await r.text();
+check("admin page lists v2.3 claim with wallet label", adminHtml4.includes("OLDV-0001") && adminHtml4.includes("محفظة وي"));
+
+// 24. Foreign claim approve flow: code delivered via /status like any claim.
+r = await worker.fetch(
+  new Request(base + "/admin/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "INTL-0001", adminKey: "adminkey123" }),
+  }),
+  env,
+);
+j = await r.json();
+check(
+  "foreign approve -> code matches scheme",
+  r.status === 200 && j.activationCode === expectedCode("INTL-0001", "testsecret1234567890abcd"),
+  JSON.stringify(j),
+);
+r = await worker.fetch(new Request(base + "/status?deviceId=INTL-0001"), env);
+j = await r.json();
+check(
+  "foreign status after approve -> code delivered",
+  j.claimStatus === "approved" && j.activationCode === expectedCode("INTL-0001", "testsecret1234567890abcd"),
+  JSON.stringify(j),
+);
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
