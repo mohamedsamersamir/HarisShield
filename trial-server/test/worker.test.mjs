@@ -285,7 +285,8 @@ check("status after reject -> claimStatus rejected", j.claimStatus === "rejected
 check("status after reject -> graceUntilMs null", j.graceUntilMs === null, JSON.stringify(j));
 check("status after reject -> activationCode null", j.activationCode === null, JSON.stringify(j));
 
-// 17. Re-claim after rejection -> fresh pending claim with a new grace.
+// 17. Re-claim after rejection -> fresh pending claim recorded for seller
+// approval, but NO new grace (one grace per device, ever).
 r = await worker.fetch(
   new Request(base + "/claim", {
     method: "POST",
@@ -296,10 +297,15 @@ r = await worker.fetch(
 );
 j = await r.json();
 check(
-  "re-claim after reject -> fresh pending + new grace",
-  r.status === 200 && j.status === "pending" && typeof j.graceUntilMs === "number" && j.graceUntilMs > Date.now(),
+  "re-claim after reject -> pending recorded, graceUntilMs null",
+  r.status === 200 && j.status === "pending" && j.graceUntilMs === null,
   JSON.stringify(j),
 );
+r = await worker.fetch(new Request(base + "/status?deviceId=CLM-0002"), env);
+j = await r.json();
+check("status after re-claim -> claimStatus pending", j.claimStatus === "pending", JSON.stringify(j));
+check("status after re-claim -> graceUntilMs null (no new grace)", j.graceUntilMs === null, JSON.stringify(j));
+check("status after re-claim -> activationCode null", j.activationCode === null, JSON.stringify(j));
 
 // 18. Approve/reject with no claim -> 404.
 r = await worker.fetch(
@@ -408,6 +414,186 @@ check(
   "foreign status after approve -> code delivered",
   j.claimStatus === "approved" && j.activationCode === expectedCode("INTL-0001", "testsecret1234567890abcd"),
   JSON.stringify(j),
+);
+
+// --- One grace per device, ever (grace loophole fix) ---
+async function doClaim(deviceId, method) {
+  const res = await worker.fetch(
+    new Request(base + "/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId, method }),
+    }),
+    env,
+  );
+  return { status: res.status, body: await res.json() };
+}
+async function doAdmin(action, deviceId) {
+  const res = await worker.fetch(
+    new Request(base + "/admin/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId, adminKey: "adminkey123" }),
+    }),
+    env,
+  );
+  return { status: res.status, body: await res.json() };
+}
+async function doStatus(deviceId) {
+  const res = await worker.fetch(new Request(base + "/status?deviceId=" + deviceId), env);
+  return { status: res.status, body: await res.json() };
+}
+
+// 25. Full cycle on a fresh device: first claim grants grace; pending
+// re-claim returns the same grace; after the grace lapses while pending,
+// re-claim does NOT extend it.
+let c = await doClaim("GRACE-0001", "instapay");
+check(
+  "grace cycle: first claim -> pending + 24h grace",
+  c.status === 200 && c.body.status === "pending" && c.body.graceUntilMs > Date.now(),
+  JSON.stringify(c.body),
+);
+const graceFirst = c.body.graceUntilMs;
+check(
+  "grace cycle: grace-used marker written on first claim",
+  (await env.TRIAL_KV.get("grace-used:GRACE-0001")) !== null,
+);
+c = await doClaim("GRACE-0001", "instapay");
+check("grace cycle: pending re-claim -> same grace, no extension", c.body.graceUntilMs === graceFirst, JSON.stringify(c.body));
+// Simulate 24h passing with the claim still pending.
+env.TRIAL_KV.store.set("grace:GRACE-0001", String(Date.now() - 1000));
+c = await doClaim("GRACE-0001", "instapay");
+check(
+  "grace cycle: pending re-claim after lapse -> graceUntilMs null, not refreshed",
+  c.body.status === "pending" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+let s = await doStatus("GRACE-0001");
+check(
+  "grace cycle: status after lapse -> pending, grace null",
+  s.body.claimStatus === "pending" && s.body.graceUntilMs === null,
+  JSON.stringify(s.body),
+);
+
+// 26. Reject, then re-claim: recorded pending, still no grace; approving
+// that second claim delivers the code; approved re-claim stays approved
+// with no new grace and the code still delivered via /status.
+let a = await doAdmin("reject", "GRACE-0001");
+check("grace cycle: reject -> rejected", a.status === 200 && a.body.status === "rejected", JSON.stringify(a.body));
+c = await doClaim("GRACE-0001", "we_wallet");
+check(
+  "grace cycle: re-claim after reject -> pending, graceUntilMs null",
+  c.body.status === "pending" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+s = await doStatus("GRACE-0001");
+check(
+  "grace cycle: status of second claim -> pending, grace null, code null",
+  s.body.claimStatus === "pending" && s.body.graceUntilMs === null && s.body.activationCode === null,
+  JSON.stringify(s.body),
+);
+a = await doAdmin("approve", "GRACE-0001");
+check(
+  "grace cycle: approve second claim -> code matches scheme",
+  a.status === 200 && a.body.activationCode === expectedCode("GRACE-0001", "testsecret1234567890abcd"),
+  JSON.stringify(a.body),
+);
+s = await doStatus("GRACE-0001");
+check(
+  "grace cycle: status after approve -> approved + code delivered",
+  s.body.claimStatus === "approved" &&
+    s.body.activationCode === expectedCode("GRACE-0001", "testsecret1234567890abcd"),
+  JSON.stringify(s.body),
+);
+c = await doClaim("GRACE-0001", "instapay");
+check(
+  "grace cycle: approved re-claim -> approved, no new grace",
+  c.body.status === "approved" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+
+// 27. Repeat loop stays closed: reject a no-grace second claim and claim a
+// third time -> still pending with no grace.
+a = await doAdmin("reject", "CLM-0002");
+check("repeat loop: reject second claim -> rejected", a.body.status === "rejected", JSON.stringify(a.body));
+c = await doClaim("CLM-0002", "instapay");
+check(
+  "repeat loop: third claim -> pending, graceUntilMs null",
+  c.body.status === "pending" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+
+// 28. Legacy devices (pre-marker state seeded directly in KV):
+// (a) rejected claim, no marker/grace -> re-claim gets no grace, marker backfilled.
+env.TRIAL_KV.store.set(
+  "claim:LEGACY-0001",
+  JSON.stringify({ method: "instapay", claimedAtMs: Date.now() - 48 * 60 * 60 * 1000, status: "rejected" }),
+);
+c = await doClaim("LEGACY-0001", "instapay");
+check(
+  "legacy rejected claim -> re-claim pending, no grace",
+  c.body.status === "pending" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+check(
+  "legacy rejected claim -> grace-used marker backfilled",
+  (await env.TRIAL_KV.get("grace-used:LEGACY-0001")) !== null,
+);
+// (b) pending claim with lapsed grace, no marker -> re-claim does not refresh.
+env.TRIAL_KV.store.set(
+  "claim:LEGACY-0002",
+  JSON.stringify({ method: "محفظة وي", claimedAtMs: Date.now() - 48 * 60 * 60 * 1000, status: "pending" }),
+);
+env.TRIAL_KV.store.set("grace:LEGACY-0002", String(Date.now() - 24 * 60 * 60 * 1000));
+c = await doClaim("LEGACY-0002", "we_wallet");
+check(
+  "legacy pending + lapsed grace -> re-claim pending, grace not refreshed",
+  c.body.status === "pending" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+// (c) approved claim + code, no marker -> approved re-claim preserved.
+env.TRIAL_KV.store.set(
+  "claim:LEGACY-0003",
+  JSON.stringify({ method: "instapay", claimedAtMs: Date.now() - 72 * 60 * 60 * 1000, status: "approved" }),
+);
+env.TRIAL_KV.store.set("code:LEGACY-0003", expectedCode("LEGACY-0003", "testsecret1234567890abcd"));
+c = await doClaim("LEGACY-0003", "instapay");
+check(
+  "legacy approved -> re-claim approved, no new grace",
+  c.body.status === "approved" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+s = await doStatus("LEGACY-0003");
+check(
+  "legacy approved -> code still delivered via status",
+  s.body.activationCode === expectedCode("LEGACY-0003", "testsecret1234567890abcd"),
+  JSON.stringify(s.body),
+);
+// (d) grace key only (claim record gone), grace lapsed -> claim gets no grace.
+env.TRIAL_KV.store.set("grace:LEGACY-0004", String(Date.now() - 1000));
+c = await doClaim("LEGACY-0004", "instapay");
+check(
+  "legacy grace-only -> claim pending, no new grace",
+  c.body.status === "pending" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+
+// 29. Old v2.3 Arabic method labels still work in the no-grace path:
+// reject the v2.3-label claim from section 23, re-claim with the other
+// Arabic label -> pending recorded, no grace, admin page shows the label.
+a = await doAdmin("reject", "OLDV-0001");
+check("v2.3 label: reject -> rejected", a.body.status === "rejected", JSON.stringify(a.body));
+c = await doClaim("OLDV-0001", "إنستاباي");
+check(
+  "v2.3 label: re-claim with Arabic label -> pending, no grace",
+  c.body.status === "pending" && c.body.graceUntilMs === null,
+  JSON.stringify(c.body),
+);
+r = await worker.fetch(new Request(base + "/admin?key=adminkey123"), env);
+const adminHtml5 = await r.text();
+check(
+  "v2.3 label: admin page lists re-claim with إنستاباي + 399",
+  adminHtml5.includes("OLDV-0001") && adminHtml5.includes("إنستاباي") && adminHtml5.includes("399 جنيه"),
 );
 
 console.log(`\n${passed} passed, ${failed} failed`);

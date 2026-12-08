@@ -35,9 +35,13 @@
  *        Unknown deviceId: firstSeenMs/trialEndsAtMs null, status "unknown".
  *   POST /claim  {"deviceId": "ABCD-1234", "method": "..."}
  *     -> {"deviceId","status":"pending","graceUntilMs"}
- *        Creates a pending claim and grants a 24h grace unlock. Re-claim
- *        while pending returns the existing grace (claimedAtMs unchanged);
- *        re-claim after rejection starts a fresh claim.
+ *        Creates a pending claim. The 24h grace unlock is granted ONCE
+ *        per device, ever (tracked by a durable grace-used:<id> marker):
+ *        the first claim grants it; re-claim while pending returns the
+ *        same grace with no extension (even after it lapses); re-claim
+ *        after rejection records a fresh pending claim for seller
+ *        approval but grants NO new grace (graceUntilMs null) — the
+ *        device stays locked until the seller approves.
  *        Method codes (v2.4+): "instapay" | "we_wallet" (Arabic mode,
  *        399 EGP) and "we_wallet_intl" (English mode, $9.99 sent from
  *        abroad to the WE Pay wallet, lands as ~540 EGP). v2.3 clients
@@ -56,6 +60,10 @@ const DEVICE_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 const claimKey = (id) => `claim:${id}`;
 const graceKey = (id) => `grace:${id}`;
 const codeKey = (id) => `code:${id}`;
+// Durable "this device already consumed its one grace" marker. Separate
+// from grace:<id> (which is deleted on rejection and lapses after 24h),
+// and never deleted, so reject -> re-claim cannot mint a second grace.
+const graceUsedKey = (id) => `grace-used:${id}`;
 
 function isValidDeviceId(v) {
   return typeof v === "string" && DEVICE_ID_RE.test(v);
@@ -113,6 +121,27 @@ async function readGraceUntil(env, deviceId) {
   const ms = Number(raw);
   if (!Number.isFinite(ms)) return null;
   return ms;
+}
+
+/** Has this device already consumed its one grace unlock?
+ *  Devices from before the grace-used marker existed have no marker, but
+ *  under the old code every claim was granted a grace, so any pre-existing
+ *  claim record (pending/approved/rejected), grace key, or activation
+ *  code proves the grace was already given. */
+async function graceAlreadyUsed(env, deviceId, existingClaim) {
+  if ((await env.TRIAL_KV.get(graceUsedKey(deviceId))) !== null) return true;
+  if (existingClaim) return true;
+  if ((await env.TRIAL_KV.get(graceKey(deviceId))) !== null) return true;
+  if ((await env.TRIAL_KV.get(codeKey(deviceId))) !== null) return true;
+  return false;
+}
+
+/** Write the grace-used marker if absent (backfills pre-marker devices so
+ *  the record stays durable even if other keys are later removed). */
+async function ensureGraceUsed(env, deviceId, whenMs) {
+  if ((await env.TRIAL_KV.get(graceUsedKey(deviceId))) === null) {
+    await env.TRIAL_KV.put(graceUsedKey(deviceId), String(whenMs));
+  }
 }
 
 async function handleRegister(request, env) {
@@ -197,6 +226,7 @@ async function handleClaim(request, env) {
   const now = Date.now();
   const existing = await readClaim(env, deviceId);
   if (existing && existing.status === "approved") {
+    await ensureGraceUsed(env, deviceId, existing.claimedAtMs);
     const graceUntilMs = await readGraceUntil(env, deviceId);
     return jsonResponse({
       deviceId,
@@ -205,21 +235,36 @@ async function handleClaim(request, env) {
     });
   }
   if (existing && existing.status === "pending") {
-    let graceUntilMs = await readGraceUntil(env, deviceId);
-    if (graceUntilMs === null || graceUntilMs <= now) {
-      // Grace lapsed while still pending: refresh the 24h window,
-      // but keep the original claimedAtMs.
-      graceUntilMs = now + GRACE_MS;
-      await env.TRIAL_KV.put(graceKey(deviceId), String(graceUntilMs));
-    }
-    return jsonResponse({ deviceId, status: "pending", graceUntilMs });
+    // Same claim, same grace: return the original grace window unchanged.
+    // If it already lapsed (or this pending claim never had one because
+    // the device's grace was consumed earlier), grant nothing new — one
+    // grace per device, ever. claimedAtMs/method stay as first recorded.
+    await ensureGraceUsed(env, deviceId, existing.claimedAtMs);
+    const graceUntilMs = await readGraceUntil(env, deviceId);
+    return jsonResponse({
+      deviceId,
+      status: "pending",
+      graceUntilMs: graceUntilMs !== null && graceUntilMs > now ? graceUntilMs : null,
+    });
   }
-  // No claim, or a rejected one: fresh claim + fresh grace.
-  const graceUntilMs = now + GRACE_MS;
+  // No claim, or a rejected one: record a fresh pending claim either way,
+  // so the seller can still approve a genuine later payment. But the 24h
+  // grace is granted only if this device has never consumed one.
+  const used = await graceAlreadyUsed(env, deviceId, existing);
   await env.TRIAL_KV.put(
     claimKey(deviceId),
     JSON.stringify({ method, claimedAtMs: now, status: "pending" }),
   );
+  if (used) {
+    await ensureGraceUsed(env, deviceId, existing ? existing.claimedAtMs : now);
+    // Clear any stale grace (expired, or left over from an inconsistent
+    // state) so /status reports no grace until approval.
+    await env.TRIAL_KV.delete(graceKey(deviceId));
+    return jsonResponse({ deviceId, status: "pending", graceUntilMs: null });
+  }
+  const graceUntilMs = now + GRACE_MS;
+  // Marker first: never grant a grace without recording it as consumed.
+  await ensureGraceUsed(env, deviceId, now);
   await env.TRIAL_KV.put(graceKey(deviceId), String(graceUntilMs));
   return jsonResponse({ deviceId, status: "pending", graceUntilMs });
 }
@@ -255,6 +300,7 @@ async function handleAdminApprove(request, env) {
     return jsonResponse({ deviceId, status: "approved", activationCode: existingCode });
   }
   const code = await activationCode(deviceId, env.LICENSE_SECRET);
+  await ensureGraceUsed(env, deviceId, claim.claimedAtMs);
   await env.TRIAL_KV.put(codeKey(deviceId), code);
   await env.TRIAL_KV.put(
     claimKey(deviceId),
@@ -285,6 +331,9 @@ async function handleAdminReject(request, env) {
     claimKey(deviceId),
     JSON.stringify({ ...claim, status: "rejected" }),
   );
+  // The grace this claim carried (if any) stays consumed forever:
+  // a later re-claim is recorded for approval but gets no new grace.
+  await ensureGraceUsed(env, deviceId, claim.claimedAtMs);
   await env.TRIAL_KV.delete(graceKey(deviceId));
   await env.TRIAL_KV.delete(codeKey(deviceId));
   return jsonResponse({ deviceId, status: "rejected" });
