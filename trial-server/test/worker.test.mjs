@@ -1,6 +1,17 @@
 // Tests for src/index.js with a fake in-memory KV.
 // Run: node test/worker.test.mjs   (Node 18+; no dependencies, no network)
 import worker from "../src/index.js";
+import { createHash } from "node:crypto";
+
+/** Expected activation code, computed independently with node:crypto
+ *  (same scheme as License.kt). */
+function expectedCode(deviceId, secret) {
+  const normalized = deviceId.replace(/-/g, "").replace(/ /g, "").toUpperCase();
+  const digest = createHash("sha256").update(secret + normalized, "utf8").digest();
+  const value =
+    ((digest[0] << 24) >>> 0) + (digest[1] << 16) + (digest[2] << 8) + digest[3];
+  return String(value % 1000000).padStart(6, "0");
+}
 
 function fakeKv() {
   const store = new Map();
@@ -11,6 +22,17 @@ function fakeKv() {
     },
     async put(k, v) {
       store.set(k, v);
+    },
+    async delete(k) {
+      store.delete(k);
+    },
+    async list(opts) {
+      const prefix = (opts && opts.prefix) || "";
+      const keys = [];
+      for (const k of store.keys()) {
+        if (k.startsWith(prefix)) keys.push({ name: k });
+      }
+      return { keys, list_complete: true, cursor: "" };
     },
   };
 }
@@ -27,7 +49,11 @@ function check(name, cond, extra = "") {
   }
 }
 
-const env = { TRIAL_KV: fakeKv() };
+const env = {
+  TRIAL_KV: fakeKv(),
+  LICENSE_SECRET: "testsecret1234567890abcd",
+  ADMIN_KEY: "adminkey123",
+};
 const base = "https://haris-trial.example.workers.dev";
 
 // 1. First register: new device gets firstSeenMs ~= now, status "trial".
@@ -126,6 +152,183 @@ r = await worker.fetch(
 check("invalid JSON -> 400", r.status === 400);
 r = await worker.fetch(new Request(base + "/nope"), env);
 check("unknown path -> 404", r.status === 404);
+
+// 9. POST /claim: new device -> pending + 24h grace.
+const beforeClaim = Date.now();
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0001", method: "instapay" }),
+  }),
+  env,
+);
+j = await r.json();
+check("claim new device -> 200 + pending", r.status === 200 && j.status === "pending", JSON.stringify(j));
+check(
+  "claim new device -> graceUntilMs ~= now + 24h",
+  typeof j.graceUntilMs === "number" &&
+    j.graceUntilMs >= beforeClaim + 24 * 60 * 60 * 1000 &&
+    j.graceUntilMs <= Date.now() + 24 * 60 * 60 * 1000,
+  JSON.stringify(j),
+);
+const grace1 = j.graceUntilMs;
+
+// 10. GET /status after claim -> grace + pending, no code yet.
+r = await worker.fetch(new Request(base + "/status?deviceId=CLM-0001"), env);
+j = await r.json();
+check("status after claim -> claimStatus pending", j.claimStatus === "pending", JSON.stringify(j));
+check("status after claim -> graceUntilMs matches", j.graceUntilMs === grace1, JSON.stringify(j));
+check("status after claim -> activationCode null", j.activationCode === null, JSON.stringify(j));
+
+// 11. Re-claim while pending -> same grace (idempotent), claimedAtMs unchanged.
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0001", method: "wallet" }),
+  }),
+  env,
+);
+j = await r.json();
+check("re-claim pending -> same graceUntilMs", j.graceUntilMs === grace1, JSON.stringify(j));
+check("re-claim pending -> still pending", j.status === "pending", JSON.stringify(j));
+const claimRaw = await env.TRIAL_KV.get("claim:CLM-0001");
+check("re-claim pending -> method kept as first (instapay)", JSON.parse(claimRaw).method === "instapay", claimRaw);
+
+// 12. Claim validation: bad deviceId -> 400.
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "bad!", method: "instapay" }),
+  }),
+  env,
+);
+check("claim bad deviceId -> 400", r.status === 400, "status=" + r.status);
+
+// 13. Approve with wrong admin key -> 403; with right key -> code matches scheme.
+r = await worker.fetch(
+  new Request(base + "/admin/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0001", adminKey: "wrongkey" }),
+  }),
+  env,
+);
+check("approve wrong key -> 403", r.status === 403, "status=" + r.status);
+r = await worker.fetch(
+  new Request(base + "/admin/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0001", adminKey: "adminkey123" }),
+  }),
+  env,
+);
+j = await r.json();
+const wantCode = expectedCode("CLM-0001", "testsecret1234567890abcd");
+check("approve right key -> 200 + approved", r.status === 200 && j.status === "approved", JSON.stringify(j));
+check("approve -> code matches License.kt scheme", j.activationCode === wantCode, `got ${j.activationCode} want ${wantCode}`);
+check("approve -> code is 6 digits", /^\d{6}$/.test(j.activationCode || ""), JSON.stringify(j));
+
+// 14. GET /status after approve -> approved + code delivered.
+r = await worker.fetch(new Request(base + "/status?deviceId=CLM-0001"), env);
+j = await r.json();
+check("status after approve -> claimStatus approved", j.claimStatus === "approved", JSON.stringify(j));
+check("status after approve -> activationCode delivered", j.activationCode === wantCode, JSON.stringify(j));
+
+// 15. Approve again -> same code (idempotent).
+r = await worker.fetch(
+  new Request(base + "/admin/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0001", adminKey: "adminkey123" }),
+  }),
+  env,
+);
+j = await r.json();
+check("approve twice -> same code", j.activationCode === wantCode, JSON.stringify(j));
+
+// 16. Reject flow on a second device: claim -> reject -> grace gone, status rejected.
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0002", method: "wallet" }),
+  }),
+  env,
+);
+j = await r.json();
+check("claim second device -> pending", r.status === 200 && j.status === "pending");
+r = await worker.fetch(
+  new Request(base + "/admin/reject", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0002", adminKey: "wrongkey" }),
+  }),
+  env,
+);
+check("reject wrong key -> 403", r.status === 403, "status=" + r.status);
+r = await worker.fetch(
+  new Request(base + "/admin/reject", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0002", adminKey: "adminkey123" }),
+  }),
+  env,
+);
+j = await r.json();
+check("reject right key -> 200 + rejected", r.status === 200 && j.status === "rejected", JSON.stringify(j));
+r = await worker.fetch(new Request(base + "/status?deviceId=CLM-0002"), env);
+j = await r.json();
+check("status after reject -> claimStatus rejected", j.claimStatus === "rejected", JSON.stringify(j));
+check("status after reject -> graceUntilMs null", j.graceUntilMs === null, JSON.stringify(j));
+check("status after reject -> activationCode null", j.activationCode === null, JSON.stringify(j));
+
+// 17. Re-claim after rejection -> fresh pending claim with a new grace.
+r = await worker.fetch(
+  new Request(base + "/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "CLM-0002", method: "instapay" }),
+  }),
+  env,
+);
+j = await r.json();
+check(
+  "re-claim after reject -> fresh pending + new grace",
+  r.status === 200 && j.status === "pending" && typeof j.graceUntilMs === "number" && j.graceUntilMs > Date.now(),
+  JSON.stringify(j),
+);
+
+// 18. Approve/reject with no claim -> 404.
+r = await worker.fetch(
+  new Request(base + "/admin/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId: "NONE-9999", adminKey: "adminkey123" }),
+  }),
+  env,
+);
+check("approve with no claim -> 404", r.status === 404, "status=" + r.status);
+
+// 19. Admin page: no key -> 403; right key -> 200 HTML listing the pending claim.
+r = await worker.fetch(new Request(base + "/admin"), env);
+check("admin page no key -> 403", r.status === 403, "status=" + r.status);
+r = await worker.fetch(new Request(base + "/admin?key=adminkey123"), env);
+const adminHtml = await r.text();
+check("admin page right key -> 200", r.status === 200, "status=" + r.status);
+check("admin page lists pending CLM-0002", adminHtml.includes("CLM-0002"), adminHtml.slice(0, 200));
+check("admin page hides approved CLM-0001", !adminHtml.includes("CLM-0001"), adminHtml.slice(0, 200));
+
+// 20. GET /status for an unknown device still returns the new fields.
+r = await worker.fetch(new Request(base + "/status?deviceId=NOPE-0000"), env);
+j = await r.json();
+check(
+  "status unknown -> claim fields present",
+  j.claimStatus === "none" && j.graceUntilMs === null && j.activationCode === null,
+  JSON.stringify(j),
+);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

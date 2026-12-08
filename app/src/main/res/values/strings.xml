@@ -100,6 +100,12 @@
     <string name="copied">تم النسخ</string>
     <string name="btn_whatsapp">واتساب — ابعت كود جهازك</string>
     <string name="btn_enter_code">أرسلت الدفع — أدخل كود التفعيل</string>
+    <string name="btn_claim_paid">أرسلت الدفع — فعّل مؤقتًا 24 ساعة</string>
+    <string name="claim_method_title">دفعت بأي طريقة؟</string>
+    <string name="claim_success">تم تسجيل طلبك — الحماية مفعّلة مؤقتًا 24 ساعة بانتظار تأكيد الدفع</string>
+    <string name="claim_error">تعذّر الاتصال بالسيرفر — تأكد من الإنترنت وحاول مرة أخرى</string>
+    <string name="license_grace">تم التفعيل مؤقتًا 24 ساعة — بانتظار تأكيد الدفع</string>
+    <string name="activation_server_code">تم تأكيد الدفع وتفعيل النسخة الكاملة! كود تفعيلك: %1$s</string>
     <string name="activation_title">كود التفعيل</string>
     <string name="activation_hint">اكتب كود التفعيل المكوّن من 6 أرقام</string>
     <string name="activation_wrong">كود التفعيل غير صحيح، تأكد من الأرقام وحاول تاني</string>

@@ -163,6 +163,32 @@ class MainActivity : Activity() {
         TrialServer.checkTrialAsync(this, License.deviceCode(this)) { ok ->
             if (ok) refresh()
         }
+        TrialServer.checkStatusAsync(this, License.deviceCode(this)) { result ->
+            if (result != null) handleServerStatus(result)
+        }
+    }
+
+    /**
+     * يعالج نتيجة /status: إذا وصل كود تفعيل من السيرفر بعد موافقة البائع
+     * يتحقق منه محلياً (نفس خوارزمية License) ثم يفعّل النسخة نهائياً
+     * ويعرض الكود للمستخدم.
+     */
+    private fun handleServerStatus(result: TrialServer.StatusResult) {
+        val code = result.activationCode
+        if (code != null && !Prefs.isLicensed(this)) {
+            if (code == License.expectedActivationCode(License.deviceCode(this))) {
+                Prefs.setLicensed(this)
+                paywallShown = false
+                if (!isFinishing) {
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.activation_title)
+                        .setMessage(getString(R.string.activation_server_code, code))
+                        .setPositiveButton(R.string.ok, null)
+                        .show()
+                }
+            }
+        }
+        refresh()
     }
 
     override fun onPause() {
@@ -255,6 +281,8 @@ class MainActivity : Activity() {
         if (Prefs.isLicensed(this)) {
             licenseBannerText.text = getString(R.string.license_full)
             paywallShown = false
+        } else if (Prefs.isGraceActive(this)) {
+            licenseBannerText.text = getString(R.string.license_grace)
         } else {
             val days = Prefs.trialDaysRemaining(this)
             licenseBannerText.text = when {
@@ -268,6 +296,14 @@ class MainActivity : Activity() {
                     paywallShown = true
                     showPaywall()
                 }
+            }
+        }
+
+        // طلب دفع معلّق: جلب حالة الطلب من السيرفر (مرة كل دقيقة كحد أقصى)
+        // حتى يصل كود التفعيل للتطبيق تلقائياً بعد موافقة البائع.
+        if (!Prefs.isLicensed(this) && Prefs.shouldCheckClaimStatus(this)) {
+            TrialServer.checkStatusAsync(this, License.deviceCode(this)) { result ->
+                if (result != null) handleServerStatus(result)
             }
         }
 
@@ -598,11 +634,42 @@ class MainActivity : Activity() {
         codeRow.addView(codeCopy)
         box.addView(codeRow)
 
-        AlertDialog.Builder(this)
+        val claimBtn = Button(this)
+        claimBtn.text = getString(R.string.btn_claim_paid)
+        claimBtn.setPadding(0, 20, 0, 0)
+        box.addView(claimBtn)
+
+        val dialog = AlertDialog.Builder(this)
             .setTitle(if (expired) R.string.paywall_title_expired else R.string.paywall_title_buy)
             .setView(box)
             .setPositiveButton(R.string.btn_enter_code) { _, _ -> showActivationDialog() }
             .setNeutralButton(R.string.btn_whatsapp) { _, _ -> openWhatsApp() }
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        claimBtn.setOnClickListener {
+            dialog.dismiss()
+            showClaimMethodPicker()
+        }
+        dialog.show()
+    }
+
+    /** يختار المستخدم طريقة الدفع التي حوّل بها، ثم يسجّل طلبه على السيرفر
+     *  فيمنحه السيرفر تفعيلاً مؤقتاً 24 ساعة بانتظار تأكيد البائع. */
+    private fun showClaimMethodPicker() {
+        val methods = License.PAYMENT_METHODS.map { it.label }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.claim_method_title)
+            .setItems(methods) { _, which ->
+                val method = methods[which]
+                TrialServer.claimAsync(this, License.deviceCode(this), method) { result ->
+                    if (result != null) {
+                        toast(getString(R.string.claim_success))
+                        refresh()
+                    } else {
+                        toast(getString(R.string.claim_error))
+                    }
+                }
+            }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }

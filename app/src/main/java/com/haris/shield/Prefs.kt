@@ -216,8 +216,53 @@ object Prefs {
         return System.currentTimeMillis() - firstSeen < TRIAL_MS
     }
 
+    // ---------- التفعيل المؤقت بعد الدفع (v2.3: إنستاباي / محفظة) ----------
+
+    /** نهاية فترة التفعيل المؤقت (24 ساعة من السيرفر)، أو 0 إذا لا يوجد. */
+    fun serverGraceUntilMs(c: Context): Long = sp(c).getLong("server_grace_until_ms", 0L)
+
+    /** حالة طلب الدفع على السيرفر: pending / approved / rejected / "" (لا يوجد). */
+    fun serverClaimStatus(c: Context): String = sp(c).getString("server_claim_status", "") ?: ""
+
+    /** كود التفعيل الواصل من السيرفر بعد الموافقة ("" إذا لا يوجد). */
+    fun serverActivationCode(c: Context): String = sp(c).getString("server_activation_code", "") ?: ""
+
+    /** آخر مرة نجح فيها جلب حالة الطلب من السيرفر. */
+    fun serverStatusCheckedAtMs(c: Context): Long = sp(c).getLong("server_status_checked_at", 0L)
+
+    /** يحفظ نتيجة /status. يُستدعى فقط عند وصول رد صالح — الفشل لا يمسح شيئاً. */
+    fun setServerClaim(c: Context, graceUntilMs: Long?, claimStatus: String?, activationCode: String?) {
+        sp(c).edit()
+            .putLong("server_grace_until_ms", graceUntilMs ?: 0L)
+            .putString("server_claim_status", claimStatus ?: "")
+            .putString("server_activation_code", activationCode ?: "")
+            .putLong("server_status_checked_at", System.currentTimeMillis())
+            .apply()
+    }
+
+    /** هل التفعيل المؤقت سارٍ الآن؟ */
+    fun isGraceActive(c: Context): Boolean {
+        if (isLicensed(c)) return false
+        val until = serverGraceUntilMs(c)
+        return until > 0L && System.currentTimeMillis() < until
+    }
+
+    /** يسجّل وقت محاولة جلب الحالة (حتى عند الفشل) حتى لا تتكرر المحاولة
+     *  كل ثانيتين أثناء انقطاع الإنترنت. */
+    fun stampServerStatusChecked(c: Context) {
+        sp(c).edit().putLong("server_status_checked_at", System.currentTimeMillis()).apply()
+    }
+
+    /** هل يستحق جلب حالة الطلب من السيرفر الآن؟ (طلب معلّق + مرة كل دقيقة) */
+    fun shouldCheckClaimStatus(c: Context): Boolean {
+        if (!TrialServer.isConfigured()) return false
+        if (isLicensed(c)) return false
+        if (serverClaimStatus(c) != "pending") return false
+        return System.currentTimeMillis() - serverStatusCheckedAtMs(c) > 60_000L
+    }
+
     /** هل يحق للتطبيق تشغيل الحماية الآن؟ */
-    fun isAccessAllowed(c: Context): Boolean = isLicensed(c) || isTrialActive(c)
+    fun isAccessAllowed(c: Context): Boolean = isLicensed(c) || isTrialActive(c) || isGraceActive(c)
 
     /** الأيام الكاملة المتبقية في التجربة (0 إذا انتهت أو بقي أقل من يوم).
      *  إذا كان السيرفر معروفاً فالعدّ منه، وإلا من العدّ المحلي. */

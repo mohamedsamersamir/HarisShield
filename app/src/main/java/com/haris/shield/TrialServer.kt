@@ -65,6 +65,145 @@ object TrialServer {
 
     private data class RegisterResult(val firstSeenMs: Long, val status: String)
 
+    data class StatusResult(
+        val graceUntilMs: Long?,
+        val claimStatus: String?,
+        val activationCode: String?,
+    )
+
+    data class ClaimResult(val status: String, val graceUntilMs: Long?)
+
+    @Volatile
+    private var statusCheckInFlight = false
+
+    /**
+     * يجلب حالة الطلب/التفعيل المؤقت من السيرفر (GET /status) ويحفظها في Prefs.
+     * الاستدعاء onDone يعمل على خيط الواجهة (null إذا فشل الطلب).
+     * لا يرمي استثناء أبداً، ولا يمسح أي حالة محفوظة عند الفشل.
+     */
+    fun checkStatusAsync(c: Context, deviceCode: String, onDone: (StatusResult?) -> Unit) {
+        val appContext = c.applicationContext
+        val mainHandler = Handler(Looper.getMainLooper())
+        if (statusCheckInFlight) {
+            mainHandler.post { onDone(null) }
+            return
+        }
+        statusCheckInFlight = true
+        Thread {
+            var result: StatusResult? = null
+            try {
+                if (isConfigured()) {
+                    Prefs.stampServerStatusChecked(appContext)
+                    result = getStatus(deviceCode)
+                    if (result != null) {
+                        Prefs.setServerClaim(
+                            appContext,
+                            result.graceUntilMs,
+                            result.claimStatus,
+                            result.activationCode,
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                result = null
+            } finally {
+                statusCheckInFlight = false
+            }
+            val done = result
+            mainHandler.post { onDone(done) }
+        }.start()
+    }
+
+    private fun getStatus(deviceCode: String): StatusResult? {
+        val url = URL(
+            WORKER_URL.trimEnd('/') + "/status?deviceId=" +
+                java.net.URLEncoder.encode(deviceCode, "UTF-8")
+        )
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+        }
+        try {
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
+            val body = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
+            val json = JSONObject(body)
+            val graceRaw = json.optLong("graceUntilMs", -1L)
+            val claimStatus = json.optString("claimStatus", "").ifEmpty { null }
+            val activationCode = json.optString("activationCode", "").ifEmpty { null }
+            return StatusResult(
+                graceUntilMs = if (graceRaw > 0L) graceRaw else null,
+                claimStatus = claimStatus,
+                activationCode = activationCode,
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /**
+     * يسجّل أن المستخدم أرسل الدفع (POST /claim) فيمنح السيرفر تفعيلاً
+     * مؤقتاً 24 ساعة. الاستدعاء onDone يعمل على خيط الواجهة
+     * (null إذا فشل الطلب — لا يغيّر أي حالة محلية عند الفشل).
+     */
+    fun claimAsync(c: Context, deviceCode: String, method: String, onDone: (ClaimResult?) -> Unit) {
+        val appContext = c.applicationContext
+        val mainHandler = Handler(Looper.getMainLooper())
+        Thread {
+            var result: ClaimResult? = null
+            try {
+                if (isConfigured()) {
+                    result = postClaim(deviceCode, method)
+                    if (result != null) {
+                        Prefs.setServerClaim(
+                            appContext,
+                            result.graceUntilMs,
+                            result.status,
+                            Prefs.serverActivationCode(appContext).ifEmpty { null },
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                result = null
+            }
+            val done = result
+            mainHandler.post { onDone(done) }
+        }.start()
+    }
+
+    private fun postClaim(deviceCode: String, method: String): ClaimResult? {
+        val url = URL(WORKER_URL.trimEnd('/') + "/claim")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { w ->
+                w.write(
+                    JSONObject()
+                        .put("deviceId", deviceCode)
+                        .put("method", method)
+                        .toString()
+                )
+            }
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
+            val body = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
+            val json = JSONObject(body)
+            val status = json.optString("status", "")
+            if (status != "pending" && status != "approved") return null
+            val graceRaw = json.optLong("graceUntilMs", -1L)
+            return ClaimResult(
+                status = status,
+                graceUntilMs = if (graceRaw > 0L) graceRaw else null,
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     private fun postRegister(deviceCode: String): RegisterResult? {
         val url = URL(WORKER_URL.trimEnd('/') + "/register")
         val conn = (url.openConnection() as HttpURLConnection).apply {
