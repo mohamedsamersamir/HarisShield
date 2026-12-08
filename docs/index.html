@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحميل تطبيق حارس — الباسل محمد سمير</title>
+<meta name="description" content="تطبيق حارس لحماية أطفالك من المحتوى الإباحي. تجربة مجانية 3 أيام، وبعدها 399 جنيه دفعة واحدة مدى الحياة.">
+<meta property="og:title" content="تطبيق حارس — حماية أطفالك من المحتوى الإباحي">
+<meta property="og:description" content="تجربة مجانية 3 أيام، وبعدها 399 جنيه دفعة واحدة مدى الحياة.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#06120c; --bg2:#0a1f14; --card:#0e2a1a; --card2:#123520;
+    --accent:#2ee06f; --accent-dark:#16a34a; --text:#f2f7f3; --muted:#a9c4b2;
+    --border:rgba(46,224,111,.22); --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+    background:linear-gradient(180deg,var(--bg2),var(--bg) 420px);
+    color:var(--text); line-height:1.75; padding-bottom:96px;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:0 18px}
+  a{color:var(--accent)}
+  /* Owner header */
+  .owner{display:flex;align-items:center;gap:16px;padding:26px 0 8px}
+  .owner img{
+    width:92px;height:92px;border-radius:50%;object-fit:cover;
+    border:3px solid var(--accent);flex:none;background:#7ec8f7;
+  }
+  .owner h2{font-size:1.65rem;line-height:1.35}
+  .owner p{color:var(--accent);font-weight:700;font-size:1.05rem}
+  /* Hero */
+  .hero{text-align:center;padding:26px 0 8px}
+  .shield{
+    width:118px;height:118px;margin:0 auto 14px;border-radius:30px;
+    background:linear-gradient(145deg,#34d399,var(--accent-dark));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 14px 34px rgba(46,224,111,.28);
+  }
+  .hero h1{font-size:3rem;line-height:1.2}
+  .hero .en{color:var(--muted);letter-spacing:.14em;font-size:.95rem;margin-bottom:12px}
+  .tagline{color:var(--accent);font-size:1.35rem;font-weight:800;line-height:1.6}
+  .desc{color:var(--muted);font-size:1.08rem;margin:12px auto 20px;max-width:540px}
+  .chip{
+    display:inline-block;border:1px solid var(--border);color:var(--accent);
+    border-radius:999px;padding:4px 16px;font-weight:700;margin-bottom:18px;
+    background:rgba(46,224,111,.08);
+  }
+  .btn{
+    display:inline-block;background:linear-gradient(145deg,#34d399,var(--accent-dark));
+    color:#04150a;font-weight:900;font-size:1.25rem;text-decoration:none;
+    padding:15px 44px;border-radius:16px;box-shadow:0 12px 28px rgba(46,224,111,.30);
+  }
+  .btn:active{transform:scale(.98)}
+  .hero .note{color:var(--muted);font-size:.95rem;margin-top:12px}
+  /* Sections */
+  section{margin-top:38px}
+  section>h2{font-size:1.55rem;margin-bottom:14px}
+  section>h2 .dot{color:var(--accent)}
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius);padding:20px;
+  }
+  .features{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .feature{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 14px;text-align:center}
+  .feature .ic{font-size:1.9rem;display:block;margin-bottom:6px}
+  .feature b{display:block;font-size:1.02rem;line-height:1.55}
+  .feature span{color:var(--muted);font-size:.92rem}
+  video{width:100%;border-radius:var(--radius);border:1px solid var(--border);background:#000;display:block}
+  .caption{color:var(--muted);margin-top:10px;font-size:.98rem}
+  ol.steps{margin:16px 22px 0 0}
+  ol.steps li{margin-bottom:10px}
+  .warn{
+    margin-top:16px;background:rgba(250,204,21,.09);border:1px solid rgba(250,204,21,.35);
+    border-radius:var(--radius);padding:14px 18px;color:#fde68a;
+  }
+  /* Price */
+  .price{text-align:center}
+  .price .amount{font-size:2.5rem;font-weight:900;color:var(--accent);line-height:1.3}
+  .price .once{color:var(--muted);margin-bottom:16px}
+  .pay-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--card2);border:1px solid var(--border);border-radius:14px;
+    padding:12px 16px;margin-bottom:10px;text-align:right;
+  }
+  .pay-row .lbl{font-weight:800}
+  .pay-row .num{direction:ltr;font-size:1.18rem;font-weight:800;letter-spacing:.04em}
+  .copy{
+    flex:none;background:var(--accent);color:#04150a;border:0;cursor:pointer;
+    font-family:inherit;font-weight:900;font-size:.98rem;
+    padding:9px 20px;border-radius:11px;
+  }
+  .copy:active{transform:scale(.96)}
+  .flow{margin-top:16px;color:var(--text)}
+  .flow b{color:var(--accent)}
+  .foreign{
+    margin-top:16px;border:1px dashed var(--border);border-radius:14px;
+    padding:12px 16px;color:var(--muted);
+  }
+  .foreign b{color:var(--text)}
+  /* FAQ */
+  details{
+    background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px 18px;margin-bottom:10px;
+  }
+  summary{cursor:pointer;font-weight:800;font-size:1.05rem}
+  details p{color:var(--muted);margin-top:8px}
+  footer{
+    text-align:center;color:var(--muted);margin-top:44px;padding:22px 0 6px;
+    border-top:1px solid var(--border);font-size:.98rem;
+  }
+  /* Sticky bar */
+  .sticky{
+    position:fixed;right:0;left:0;bottom:0;z-index:20;
+    background:rgba(6,18,12,.94);backdrop-filter:blur(8px);
+    border-top:1px solid var(--border);padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .sticky .in{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .sticky .t{font-weight:900;line-height:1.45}
+  .sticky .s{color:var(--muted);font-size:.88rem;line-height:1.45}
+  .sticky .btn{padding:12px 34px;font-size:1.12rem;flex:none}
+  @media (max-width:420px){
+    .owner h2{font-size:1.4rem}
+    .owner img{width:78px;height:78px}
+    .hero h1{font-size:2.5rem}
+    .features{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Owner -->
+  <header class="owner">
+    <img src="assets/owner.jpg" alt="الباسل محمد سمير">
+    <div>
+      <h2>الباسل محمد سمير</h2>
+      <p>صاحب تطبيق حارس</p>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="shield" aria-hidden="true">
+      <svg width="62" height="62" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2.5 4.5 5.2v6.1c0 4.9 3.2 8.4 7.5 10.2 4.3-1.8 7.5-5.3 7.5-10.2V5.2L12 2.5Z" fill="#fff"/>
+        <path d="m8.7 11.9 2.3 2.3 4.3-4.6" stroke="#16a34a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1>حارس</h1>
+    <div class="en">HarisShield</div>
+    <p class="tagline">«حارس»... عينك على موبايل ابنك، وانت مطمّن</p>
+    <p class="desc">تطبيق أندرويد بيحمي أطفالك من المحتوى الإباحي ومواقع تخطي الحماية، وبيشتغل على مستوى الجهاز نفسه.</p>
+    <div><span class="chip">تجربة مجانية 3 أيام</span></div>
+    <a class="btn" href="https://github.com/mohamedsamersamir/HarisShield/releases/download/v2.4/app-release.apk">تحميل التطبيق</a>
+    <p class="note">أندرويد — التحميل مباشر وآمن من صفحة التطبيق الرسمية.</p>
+  </div>
+
+  <!-- Features -->
+  <section>
+    <h2><span class="dot">●</span> التطبيق بيعمل ايه؟</h2>
+    <div class="features">
+      <div class="feature"><span class="ic">🛡️</span><b>حجب المحتوى الإباحي</b><span>بيقفل المواقع غير المناسبة للأطفال</span></div>
+      <div class="feature"><span class="ic">🔒</span><b>قفل برقم سري</b><span>الأولاد ميفصلوش الحماية من غيرك</span></div>
+      <div class="feature"><span class="ic">📋</span><b>قوائم حجب إضافية</b><span>زوّد مواقع بنفسك على الحجب</span></div>
+      <div class="feature"><span class="ic">📱</span><b>يعمل محليًا على الجهاز</b><span>الحماية شغالة على التليفون نفسه</span></div>
+    </div>
+  </section>
+
+  <!-- Install guide -->
+  <section>
+    <h2><span class="dot">●</span> طريقة التثبيت</h2>
+    <video controls playsinline preload="metadata" src="assets/install-guide.mp4"></video>
+    <ol class="steps">
+      <li>دوس <b>تحميل التطبيق</b> وثبّته على التليفون.</li>
+      <li>لو ظهر تحذير كروم «قد يكون هذا الملف ضارًا» دوس <b>تنزيل على أي حال</b>.</li>
+      <li>لو Play Protect حظر التطبيق، دوس <b>«مزيد من التفاصيل»</b> ثم <b>«التثبيت على أي حال»</b>.</li>
+    </ol>
+    <div class="warn">⚠️ التحذير ده طبيعي لأي تطبيق خارج Google Play، ومش معناه إن التطبيق ضار.</div>
+  </section>
+
+  <!-- Install journey video -->
+  <section>
+    <h2><span class="dot">●</span> شوف التطبيق شغال إزاي</h2>
+    <video controls playsinline preload="metadata" src="assets/install-journey.mp4"></video>
+    <p class="caption">من تحميل التطبيق وتخطّي تحذير كروم وحظر Play Protect لحد ما يتثبّت بنجاح على التليفون.</p>
+  </section>
+
+  <!-- Price & activation -->
+  <section>
+    <h2><span class="dot">●</span> السعر والتفعيل</h2>
+    <div class="card price">
+      <div class="amount">399 جنيه</div>
+      <p class="once">دفعة واحدة مدى الحياة — مش اشتراك، ومفيش دفع تاني بعدها.<br>وقبلها تجربة مجانية 3 أيام.</p>
+
+      <div class="pay-row">
+        <span class="lbl">إنستاباي</span>
+        <span class="num">01289131105</span>
+        <button class="copy" data-copy="01289131105">نسخ</button>
+      </div>
+      <div class="pay-row">
+        <span class="lbl">محفظة وي</span>
+        <span class="num">01554167100</span>
+        <button class="copy" data-copy="01554167100">نسخ</button>
+      </div>
+
+      <p class="flow">بعد الدفع دوس <b>«أرسلت الدفع»</b> في التطبيق وهيتفتح فورًا لمدة <b>24 ساعة</b>،
+      والكود الدائم يوصلك في التطبيق بعد تأكيد الدفع.</p>
+      <p class="flow">للمساعدة واتساب: <a href="https://wa.me/201289131105" dir="ltr">01289131105</a></p>
+
+      <p class="foreign">بره مصر؟ <b>$9.99</b> تحويل على محفظة وي <b dir="ltr">01554167100</b>
+      (MoneyGram / Western Union / Remitly).</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section>
+    <h2><span class="dot">●</span> أسئلة شائعة</h2>
+    <details>
+      <summary>هل التطبيق ضار؟</summary>
+      <p>لا. التحذير اللي بيظهر وقت التثبيت طبيعي لأي تطبيق خارج Google Play، ومش معناه إن التطبيق ضار. التطبيق بيشتغل محليًا على الجهاز لحماية أطفالك من المحتوى الإباحي.</p>
+    </details>
+    <details>
+      <summary>التجربة 3 أيام وبعدها ايه؟</summary>
+      <p>أول 3 أيام مجانًا بالكامل. بعدها الحماية بتقف لحد ما تفعّل النسخة الكاملة بـ 399 جنيه دفعة واحدة مدى الحياة.</p>
+    </details>
+    <details>
+      <summary>الدفع إزاي؟</summary>
+      <p>حوّل 399 جنيه على إنستاباي 01289131105 أو محفظة وي 01554167100، وبعدين دوس «أرسلت الدفع» في التطبيق.</p>
+    </details>
+    <details>
+      <summary>الكود بيوصلي إزاي؟</summary>
+      <p>أول ما تدوس «أرسلت الدفع» التطبيق يتفتح فورًا 24 ساعة، وبعد تأكيد الدفع الكود الدائم يوصلك في التطبيق لوحده ويفعّل النسخة الكاملة مدى الحياة.</p>
+    </details>
+    <details>
+      <summary>بره مصر أدفع إزاي؟</summary>
+      <p>حوّل $9.99 على محفظة وي 01554167100 من أي خدمة تحويل دولية (MoneyGram / Western Union / Remitly)، وبعدين دوس «I already paid» في التطبيق.</p>
+    </details>
+  </section>
+
+  <footer>© الباسل محمد سمير — تطبيق حارس</footer>
+</div>
+
+<!-- Sticky bar -->
+<div class="sticky">
+  <div class="in">
+    <div>
+      <div class="t">تطبيق حارس</div>
+      <div class="s">3 أيام مجانًا — وبعدها 399 جنيه مدى الحياة</div>
+    </div>
+    <a class="btn" href="https://github.com/mohamedsamersamir/HarisShield/releases/download/v2.4/app-release.apk">تحميل</a>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      function done() {
+        var old = btn.textContent;
+        btn.textContent = 'اتنسخ ✓';
+        setTimeout(function () { btn.textContent = old; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+      } else { fallback(); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); done();
+      }
+    });
+  });
+</script>
+</body>
+</html>
