@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سياسة الخصوصية — تطبيق حارس | الباسل محمد سمير</title>
+<meta name="description" content="سياسة خصوصية تطبيق حارس لحماية الأطفال من المحتوى الإباحي.">
+<style>
+  :root{
+    --bg:#06120c; --bg2:#0a1f14; --card:#0e2a1a; --card2:#123520;
+    --accent:#2ee06f; --accent-dark:#16a34a; --text:#f2f7f3; --muted:#a9c4b2;
+    --border:rgba(46,224,111,.22); --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+    background:linear-gradient(180deg,var(--bg2),var(--bg) 420px);
+    color:var(--text); line-height:1.85; padding-bottom:48px;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:0 18px}
+  a{color:var(--accent)}
+  .owner{display:flex;align-items:center;gap:16px;padding:26px 0 8px}
+  .owner img{
+    width:92px;height:92px;border-radius:50%;object-fit:cover;
+    border:3px solid var(--accent);flex:none;background:#7ec8f7;
+  }
+  .owner h2{font-size:1.65rem;line-height:1.35}
+  .owner p{color:var(--accent);font-weight:700;font-size:1.05rem}
+  .hero{text-align:center;padding:26px 0 8px}
+  .shield{
+    width:96px;height:96px;margin:0 auto 14px;border-radius:26px;
+    background:linear-gradient(145deg,#34d399,var(--accent-dark));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 14px 34px rgba(46,224,111,.28);
+  }
+  .hero h1{font-size:2.5rem;line-height:1.3}
+  .hero .en{color:var(--muted);letter-spacing:.14em;font-size:.95rem;margin-bottom:12px}
+  .tagline{color:var(--accent);font-size:1.2rem;font-weight:800;line-height:1.6}
+  .desc{color:var(--muted);font-size:1.05rem;margin:12px auto 6px;max-width:560px}
+  .chip{
+    display:inline-block;border:1px solid var(--border);color:var(--accent);
+    border-radius:999px;padding:4px 16px;font-weight:700;margin-top:14px;
+    background:rgba(46,224,111,.08);
+  }
+  section{margin-top:34px}
+  section>h2{font-size:1.45rem;margin-bottom:14px;line-height:1.5}
+  section>h2 .dot{color:var(--accent)}
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius);padding:20px;
+  }
+  .card p{margin-bottom:12px}
+  .card p:last-child{margin-bottom:0}
+  .card ul{margin:6px 22px 12px 0}
+  .card li{margin-bottom:8px}
+  .muted{color:var(--muted)}
+  .ltr{direction:ltr;unicode-bidi:embed}
+  .english{direction:ltr;text-align:left}
+  .english .card ul{margin:6px 0 12px 22px}
+  footer{
+    text-align:center;color:var(--muted);margin-top:44px;padding:22px 0 6px;
+    border-top:1px solid var(--border);font-size:.98rem;
+  }
+  footer a{text-decoration:none;font-weight:700}
+  @media (max-width:420px){
+    .owner h2{font-size:1.4rem}
+    .owner img{width:78px;height:78px}
+    .hero h1{font-size:2.1rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="owner">
+    <img src="assets/owner.jpg" alt="الباسل محمد سمير">
+    <div>
+      <h2>الباسل محمد سمير</h2>
+      <p>صاحب تطبيق حارس</p>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="shield" aria-hidden="true">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2.5 4.5 5.2v6.1c0 4.9 3.2 8.4 7.5 10.2 4.3-1.8 7.5-5.3 7.5-10.2V5.2L12 2.5Z" fill="#fff"/>
+        <path d="m8.7 11.9 2.3 2.3 4.3-4.6" stroke="#16a34a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1>سياسة الخصوصية</h1>
+    <div class="en">HarisShield — Privacy Policy</div>
+    <p class="tagline">تطبيق حارس لحماية أطفالك من المحتوى الإباحي</p>
+    <p class="desc">الصفحة دي بتشرح ببساطة ووضوح التطبيق بيشتغل إزاي، وإيه البيانات اللي بتتخزن، وإيه اللي مش بنجمعه خالص.</p>
+    <div><span class="chip">سارية من 8 ديسمبر 2026</span></div>
+  </div>
+
+  <section>
+    <h2><span class="dot">●</span> التطبيق ده ايه وبيشتغل إزاي؟</h2>
+    <div class="card">
+      <p>«حارس» تطبيق رقابة أبوية (Parental Control) بيشتغل كمرشح لطلبات الـ DNS على تليفون الطفل، وبيستخدم خدمة <span class="ltr">Android VpnService</span> الموجودة في نظام أندرويد عشان يراجع طلبات أسماء المواقع (الدومينات) قبل ما الجهاز يوصل لها. التطبيق بيشغله ويديره ولي الأمر على جهاز طفله.</p>
+      <p>قرار حجب أي موقع بيتم <b>على الجهاز نفسه</b>: التطبيق بيقارن اسم الموقع المطلوب بقوائم الحجب الموجودة على التليفون، ولو الموقع محجوب بيتمنع الوصول له من غير ما يتبعت لنا أي حاجة.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot">●</span> طلبات المواقع المسموحة بتروح فين؟</h2>
+    <div class="card">
+      <p>عشان الإنترنت يشتغل طبيعي، طلبات الـ DNS المسموحة لازم تتبعت لخدمة DNS ترد عليها. التطبيق بيبعت الطلبات المسموحة لخدمات DNS عائلية مخصصة لفلترة المحتوى، وهي:</p>
+      <ul>
+        <li><span class="ltr">CleanBrowsing</span></li>
+        <li><span class="ltr">AdGuard DNS</span></li>
+        <li><span class="ltr">Cloudflare for Families</span></li>
+      </ul>
+      <p>أما المواقع اللي ولي الأمر حاططها بنفسه في قائمة السماح (Allowlist)، فطلباتها بتتبعت لخدمات DNS عامة هي <span class="ltr">1.1.1.1</span> و <span class="ltr">8.8.8.8</span>.</p>
+      <p>الخدمات دي بتستقبل اسم الموقع المطلوب وعنوان الـ IP الخاص بالجهاز، وده ضروري تقنيًا عشان ترد على الطلب. تعامل كل خدمة مع البيانات دي بيخضع لسياسة الخصوصية الخاصة بيها هي، ومش لسياستنا إحنا.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot">●</span> إحنا بنجمع ايه؟ وايه اللي مش بنجمعه؟</h2>
+    <div class="card">
+      <p><b>إحنا مش بنجمع</b> سجل التصفح، ولا الموقع الجغرافي، ولا جهات الاتصال، ولا أي ملفات شخصية من على الجهاز.</p>
+      <p>التطبيق مفيهوش إعلانات، ومفيهوش أدوات تتبع أو تحليلات (Analytics Trackers)، وإحنا مش بنبيع أي بيانات لأي حد.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot">●</span> بيانات التجربة والتفعيل</h2>
+    <div class="card">
+      <p>عشان التجربة المجانية (3 أيام) وتوصيل كود التفعيل يشتغلوا، السيرفر الخاص بالتجربة والتفعيل بيخزن بس البيانات دي:</p>
+      <ul>
+        <li>كود الجهاز، وهو كود مشتق بطريقة التجزئة (Hash) من بيانات الجهاز، وبيستخدم لربط التفعيل بالجهاز نفسه.</li>
+        <li>تاريخ أول مرة ظهر فيها الجهاز على السيرفر (First-seen date)، عشان حساب مدة التجربة المجانية.</li>
+        <li>حالة طلب التفعيل وطريقة الدفع المختارة (Claim / Payment-method status)، عشان نعرف إن الدفع اتبعت ونوصل كود التفعيل.</li>
+      </ul>
+      <p>البيانات دي بتتخزن لغرض واحد بس: إدارة التجربة المجانية لمدة 3 أيام وتوصيل كود التفعيل للجهاز.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot">●</span> الدفع</h2>
+    <div class="card">
+      <p>الدفع بيتم مباشرة من ولي الأمر للبائع عن طريق إنستاباي (InstaPay) أو محفظة وي (WE Wallet). التطبيق نفسه مش بيعالج أي مدفوعات بالبطاقات البنكية، ومش بيطلب ولا بيخزن بيانات أي بطاقة.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot">●</span> التواصل بخصوص الخصوصية</h2>
+    <div class="card">
+      <p>صاحب التطبيق والمسؤول عنه: <b>الباسل محمد سمير</b>.</p>
+      <p>لأي سؤال عن الخصوصية، تقدر تتواصل معانا على واتساب: <a href="https://wa.me/201289131105" dir="ltr">01289131105</a></p>
+      <p class="muted">السياسة دي سارية من 8 ديسمبر 2026. لو حصل أي تغيير مهم فيها، هنحدث الصفحة دي بالتاريخ الجديد.</p>
+    </div>
+  </section>
+
+  <div class="english" lang="en">
+    <section>
+      <h2><span class="dot">●</span> Privacy Policy (English)</h2>
+      <div class="card">
+        <p><b>Effective date: 8 December 2026.</b> Owner: الباسل محمد سمير (Al-Basel Mohamed Samir), owner of the HarisShield app.</p>
+        <p>HarisShield is a parental-control DNS filter that uses Android's VpnService on the child's device, operated and managed by the parent. Decisions to block a domain are made on the device itself by checking requested domain names against blocklists stored on the phone.</p>
+        <p>Allowed DNS queries are forwarded to family-filtering DNS providers — CleanBrowsing, AdGuard DNS, and Cloudflare for Families — so the internet works normally. Domains the parent places on the allowlist are resolved via the public DNS services 1.1.1.1 and 8.8.8.8. These providers receive the queried domain names and the device's IP address, which is technically necessary to answer the queries, and they handle that data under their own privacy policies.</p>
+        <p>We do not collect browsing history, location, contacts, or personal files. The app contains no ads and no analytics trackers, and we do not sell any data.</p>
+        <p>For the 3-day free trial and activation-code delivery only, our trial/activation server stores only: the device code (derived by hashing), the first-seen date of the device, and the claim/payment-method status. This data is used solely to run the 3-day trial and deliver the activation code to the device.</p>
+        <p>Payment is made directly by the parent to the seller via InstaPay or WE wallet. The app does not process card payments and does not request or store any card details.</p>
+        <p>For privacy questions, contact us on WhatsApp: <a href="https://wa.me/201289131105">01289131105</a>.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    © الباسل محمد سمير — تطبيق حارس<br>
+    <a href="index.html">الرجوع لصفحة تحميل التطبيق</a>
+  </footer>
+</div>
+</body>
+</html>
